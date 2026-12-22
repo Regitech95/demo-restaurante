@@ -145,6 +145,7 @@ function atualizarCarrinho() {
   carrinhoVazioEl.hidden = pedido.size > 0;
   totalEl.textContent = moeda.format(totalPedido());
   enviarEl.disabled = pedido.size === 0;
+  document.getElementById("ir-pagamento").disabled = pedido.size === 0;
 }
 
 let avisoTimer;
@@ -189,6 +190,7 @@ enviarEl.addEventListener("click", () => {
     ...linhas,
     "",
     `Total: ${moeda.format(totalPedido())}`,
+    window.formaPagamentoDemo ? `Pagamento: ${window.formaPagamentoDemo}` : "",
     nome ? `Nome: ${nome}` : "",
     observacoes ? `Observações: ${observacoes}` : ""
   ].filter(Boolean).join("\n");
@@ -212,3 +214,168 @@ document.querySelectorAll(".revelar").forEach((el) => observador.observe(el));
 montarFiltros();
 renderizarCardapio();
 atualizarCarrinho();
+
+/* ---------- Pagamento demonstrativo ----------
+   Simulação visual de checkout: nenhum pagamento real é processado,
+   nenhum dado de cartão sai desta página ou fica armazenado.
+   Em produção, o pagamento entra por um provedor reconhecido
+   (gateway de Pix/cartão), sem armazenar cartão no site. */
+const pagamentoDemo = { total: 0, forma: "pix", aoEnviarWhats: null, aoNovoPedido: null };
+window.formaPagamentoDemo = "";
+
+function pgtoMoeda(valor) {
+  return valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
+function pgtoDesenharQr() {
+  const canvas = document.getElementById("pgto-qr");
+  const ctx = canvas.getContext("2d");
+  const modulos = 25, tamanho = canvas.width / modulos;
+  let semente = Math.round(pagamentoDemo.total * 100) + 42;
+  const aleatorio = () => { semente = (semente * 1103515245 + 12345) % 2147483648; return semente / 2147483648; };
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#111111";
+  for (let y = 0; y < modulos; y++) for (let x = 0; x < modulos; x++)
+    if (aleatorio() > 0.52) ctx.fillRect(x * tamanho, y * tamanho, tamanho, tamanho);
+  // Cantos no estilo dos marcadores de um QR de verdade (só ilustração).
+  const marcador = (mx, my) => {
+    ctx.fillStyle = "#111"; ctx.fillRect(mx * tamanho, my * tamanho, 7 * tamanho, 7 * tamanho);
+    ctx.fillStyle = "#fff"; ctx.fillRect((mx + 1) * tamanho, (my + 1) * tamanho, 5 * tamanho, 5 * tamanho);
+    ctx.fillStyle = "#111"; ctx.fillRect((mx + 2) * tamanho, (my + 2) * tamanho, 3 * tamanho, 3 * tamanho);
+  };
+  marcador(0, 0); marcador(modulos - 7, 0); marcador(0, modulos - 7);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(canvas.width / 2 - 34, canvas.height / 2 - 13, 68, 26);
+  ctx.fillStyle = "#b3261e"; ctx.font = "bold 15px sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("DEMO", canvas.width / 2, canvas.height / 2 + 1);
+}
+
+function pgtoAtualizarParcelas() {
+  const select = document.getElementById("pgto-parcelas");
+  select.innerHTML = [1, 2, 3, 4, 5, 6].map((n) =>
+    `<option value="${n}">${n}x de ${pgtoMoeda(pagamentoDemo.total / n)}${n === 1 ? " à vista" : " sem juros (demonstrativo)"}</option>`
+  ).join("");
+}
+
+function pgtoMostrarPainel() {
+  const forma = document.querySelector('input[name="pgto-forma"]:checked').value;
+  pagamentoDemo.forma = forma;
+  ["pix", "cartao", "local"].forEach((f) => {
+    document.getElementById(`pgto-painel-${f}`).hidden = f !== forma;
+  });
+  document.getElementById("pgto-erro").hidden = true;
+}
+
+function abrirPagamentoDemo(total, aoEnviarWhats, aoNovoPedido) {
+  pagamentoDemo.total = total;
+  pagamentoDemo.aoEnviarWhats = aoEnviarWhats;
+  pagamentoDemo.aoNovoPedido = aoNovoPedido;
+  document.getElementById("pgto-total").textContent = pgtoMoeda(total);
+  document.getElementById("pgto-etapa").hidden = false;
+  document.getElementById("pgto-confirmacao").hidden = true;
+  document.querySelector('input[name="pgto-forma"][value="pix"]').checked = true;
+  pgtoMostrarPainel();
+  pgtoDesenharQr();
+  pgtoAtualizarParcelas();
+  const modal = document.getElementById("pgto-modal");
+  if (!modal.open) modal.showModal();
+}
+
+function pgtoErro(mensagem, campoId) {
+  const erro = document.getElementById("pgto-erro");
+  erro.textContent = mensagem;
+  erro.hidden = false;
+  if (campoId) document.getElementById(campoId).focus();
+}
+
+function pgtoValidarCartao() {
+  const numero = document.getElementById("pgto-cartao-numero").value.replace(/\D/g, "");
+  if (numero.length !== 16) { pgtoErro("Confira o número do cartão de teste: são 16 dígitos (ex.: 4242 4242 4242 4242).", "pgto-cartao-numero"); return false; }
+  // Conferência de formato (dígito verificador), só para a demonstração parecer real.
+  let soma = 0;
+  for (let i = 0; i < 16; i++) {
+    let d = Number(numero[15 - i]);
+    if (i % 2 === 1) { d *= 2; if (d > 9) d -= 9; }
+    soma += d;
+  }
+  if (soma % 10 !== 0) { pgtoErro("Esse número não passa na conferência de formato. Use o cartão de teste 4242 4242 4242 4242.", "pgto-cartao-numero"); return false; }
+  if (document.getElementById("pgto-cartao-nome").value.trim().length < 3) {
+    pgtoErro("Informe um nome de teste para o cartão.", "pgto-cartao-nome"); return false;
+  }
+  const validade = document.getElementById("pgto-cartao-validade").value;
+  const partes = validade.match(/^(0[1-9]|1[0-2])\/(\d{2})$/);
+  if (!partes) { pgtoErro("Validade no formato MM/AA, ex.: 12/30.", "pgto-cartao-validade"); return false; }
+  const agora = new Date();
+  const anoValidade = 2000 + Number(partes[2]);
+  if (anoValidade < agora.getFullYear() || (anoValidade === agora.getFullYear() && Number(partes[1]) < agora.getMonth() + 1)) {
+    pgtoErro("Essa validade já passou. Use uma data futura de teste, ex.: 12/30.", "pgto-cartao-validade"); return false;
+  }
+  if (!/^\d{3,4}$/.test(document.getElementById("pgto-cartao-cvv").value.trim())) {
+    pgtoErro("CVV com 3 ou 4 dígitos (ex.: 123).", "pgto-cartao-cvv"); return false;
+  }
+  return true;
+}
+
+document.querySelectorAll('input[name="pgto-forma"]').forEach((radio) =>
+  radio.addEventListener("change", pgtoMostrarPainel));
+
+document.getElementById("pgto-cartao-numero").addEventListener("input", (e) => {
+  const digitos = e.target.value.replace(/\D/g, "").slice(0, 16);
+  e.target.value = digitos.replace(/(\d{4})(?=\d)/g, "$1 ");
+});
+document.getElementById("pgto-cartao-validade").addEventListener("input", (e) => {
+  const digitos = e.target.value.replace(/\D/g, "").slice(0, 4);
+  e.target.value = digitos.length > 2 ? digitos.slice(0, 2) + "/" + digitos.slice(2) : digitos;
+});
+document.getElementById("pgto-cartao-cvv").addEventListener("input", (e) => {
+  e.target.value = e.target.value.replace(/\D/g, "").slice(0, 4);
+});
+
+document.getElementById("pgto-copiar").addEventListener("click", async () => {
+  const campo = document.getElementById("pgto-codigo-pix");
+  try { await navigator.clipboard.writeText(campo.value); }
+  catch { campo.select(); document.execCommand("copy"); }
+  document.getElementById("pgto-copiar").textContent = "Copiado!";
+  setTimeout(() => { document.getElementById("pgto-copiar").textContent = "Copiar"; }, 2000);
+});
+
+const PGTO_ROTULOS = { pix: "Pix (demonstrativo)", cartao: "Cartão de crédito (demonstrativo)", local: "Pagar no local / na entrega" };
+
+document.getElementById("pgto-confirmar").addEventListener("click", () => {
+  if (pagamentoDemo.forma === "cartao" && !pgtoValidarCartao()) return;
+  document.getElementById("pgto-erro").hidden = true;
+  let rotulo = PGTO_ROTULOS[pagamentoDemo.forma];
+  if (pagamentoDemo.forma === "cartao") {
+    const parcelas = document.getElementById("pgto-parcelas").value;
+    rotulo += ` em ${parcelas}x de ${pgtoMoeda(pagamentoDemo.total / parcelas)}`;
+  }
+  window.formaPagamentoDemo = rotulo;
+  document.getElementById("pgto-numero-pedido").textContent =
+    "DEMO-" + Math.floor(100000 + Math.random() * 900000);
+  document.getElementById("pgto-forma-resumo").textContent = rotulo;
+  document.getElementById("pgto-total-resumo").textContent = pgtoMoeda(pagamentoDemo.total);
+  // Limpa os campos do cartão de teste assim que a simulação termina.
+  ["pgto-cartao-numero", "pgto-cartao-nome", "pgto-cartao-validade", "pgto-cartao-cvv"]
+    .forEach((id) => { document.getElementById(id).value = ""; });
+  document.getElementById("pgto-etapa").hidden = true;
+  document.getElementById("pgto-confirmacao").hidden = false;
+});
+
+document.getElementById("pgto-enviar-whats").addEventListener("click", () => {
+  if (pagamentoDemo.aoEnviarWhats) pagamentoDemo.aoEnviarWhats();
+});
+document.getElementById("pgto-novo").addEventListener("click", () => {
+  document.getElementById("pgto-modal").close();
+  if (pagamentoDemo.aoNovoPedido) pagamentoDemo.aoNovoPedido();
+});
+["pgto-fechar", "pgto-fechar-2"].forEach((id) =>
+  document.getElementById(id).addEventListener("click", () =>
+    document.getElementById("pgto-modal").close()));
+
+document.getElementById("ir-pagamento").addEventListener("click", () => {
+  abrirPagamentoDemo(totalPedido(),
+    () => enviarEl.click(),
+    () => { pedido.clear(); window.formaPagamentoDemo = ""; atualizarCarrinho(); fecharCarrinho(); });
+});
+

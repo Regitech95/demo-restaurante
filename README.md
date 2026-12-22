@@ -14,6 +14,7 @@ Site demonstrativo de restaurante com cardápio digital, criado como peça de po
 - Carrinho de pedido com quantidades, subtotal por item e total formatado em reais
 - Campo de nome e observações do pedido
 - Botão que monta a mensagem do pedido e abre o WhatsApp (número fictício nesta demonstração)
+- Etapa de pagamento demonstrativa no fechamento do pedido: Pix, cartão de crédito com parcelas ou pagar na entrega/retirada, com tela de confirmação
 - Seções sobre a casa, horários de funcionamento e perguntas frequentes
 - Layout responsivo, pensado primeiro para o celular
 - Acessibilidade: navegação por teclado, foco visível, textos alternativos, regiões anunciadas para leitores de tela e respeito a `prefers-reduced-motion`
@@ -43,6 +44,18 @@ demo-restaurante/
 ├── script.js       # cardápio, busca, filtros e carrinho
 └── imagens/        # fotos ilustrativas dos pratos
 ```
+
+## Pagamento (demonstrativo)
+
+A página tem uma etapa de pagamento no fechamento, com três opções:
+
+- **Pix** — QR Code ilustrativo e código copia-e-cola fictício
+- **Cartão de crédito** — formulário demonstrativo com máscara, conferência de formato e parcelas (use o cartão de teste `4242 4242 4242 4242`)
+- **Pagar na entrega ou retirada**
+
+É uma **simulação visual**: nenhum pagamento real é processado, nenhum dado de cartão é enviado para servidor ou armazenado, e a tela de confirmação deixa isso explícito.
+
+Num projeto real, o pagamento entra por um **provedor/gateway reconhecido** (Pix e cartão): o cliente paga na página segura do provedor ou com os dados trafegando direto para ele — o site **nunca armazena número de cartão**. A confirmação do pagamento chega ao sistema por **webhook verificado** (assinatura conferida) do provedor, e só então o pedido/agendamento é dado como pago.
 
 ## Como adaptar para um restaurante real
 
