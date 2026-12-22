@@ -17,6 +17,7 @@ Site demonstrativo de restaurante com cardápio digital, criado como peça de po
 - Etapa de pagamento demonstrativa no fechamento do pedido: Pix, cartão de crédito com parcelas ou pagar na entrega/retirada, com tela de confirmação
 - Seções sobre a casa, horários de funcionamento e perguntas frequentes
 - Layout responsivo, pensado primeiro para o celular
+- Movimento cinematográfico: hero em camadas com título revelado palavra por palavra, parallax leve, revelação escalonada por rolagem, contadores do próprio catálogo, barra de progresso de leitura e microinterações nos botões e cartões (CSS + JS puro, só `transform`/`opacity`, desligado com `prefers-reduced-motion`)
 - Acessibilidade: navegação por teclado, foco visível, textos alternativos, regiões anunciadas para leitores de tela e respeito a `prefers-reduced-motion`
 - SEO básico: título, descrição, Open Graph e dados estruturados de restaurante
 

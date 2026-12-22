@@ -379,3 +379,274 @@ document.getElementById("ir-pagamento").addEventListener("click", () => {
     () => { pedido.clear(); window.formaPagamentoDemo = ""; atualizarCarrinho(); fecharCarrinho(); });
 });
 
+/* ---------- Movimento cinematográfico ----------
+   Entrada em camadas, revelação por rolagem, parallax leve,
+   contadores do próprio catálogo e microinterações.
+   CSS + JS puro, só transform/opacity, respeitando
+   quem prefere menos movimento. */
+(() => {
+  const CONFIG = {
+    titulo: ".hero h1",
+    heroItens: ".hero-selo, .hero-texto, .hero-acoes, .hero-dados",
+    fundoHero: ".hero-foto",
+    conteudoHero: ".hero-conteudo",
+    proxima: "#cardapio",
+    cartoes: ".prato, .destaque",
+    grades: ["#grade-pratos"],
+    revelarExtra: ".ferramentas",
+    grupos: [".grade-destaques", ".grade-horarios", ".faq"],
+    parallaxImagens: ".sobre img",
+    magneticos: ".botao-principal, .botao-claro, .adicionar, .botao-carrinho",
+    numeros: {
+      "num-itens": CARDAPIO.length,
+      "num-categorias": new Set(CARDAPIO.map((i) => i.categoria)).size,
+      "num-pagamento": 3
+    },
+    escalaHero: 1.22, fatorParallax: 0.16, tetoParallax: 70
+  };
+  const reduzido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const ponteiroFino = window.matchMedia("(pointer: fine)").matches;
+  document.body.classList.add("js-anim");
+
+  const hero = document.querySelector(".hero");
+  const titulo = document.querySelector(CONFIG.titulo);
+  const fundoHero = CONFIG.fundoHero ? document.querySelector(CONFIG.fundoHero) : null;
+  const conteudoHero = CONFIG.conteudoHero ? document.querySelector(CONFIG.conteudoHero) : null;
+  const topo = document.querySelector(".topo");
+
+  /* Barra de progresso de leitura */
+  const barra = document.createElement("div");
+  barra.className = "progresso-leitura";
+  barra.setAttribute("aria-hidden", "true");
+  document.body.appendChild(barra);
+
+  /* Título revelado palavra por palavra, preservando destaques */
+  function dividirTitulo(elemento) {
+    let indice = 0;
+    const andar = (no) => {
+      [...no.childNodes].forEach((filho) => {
+        if (filho.nodeType === 3) {
+          const fragmento = document.createDocumentFragment();
+          filho.textContent.split(/(\s+)/).forEach((parte) => {
+            if (!parte) return;
+            if (/^\s+$/.test(parte)) {
+              fragmento.appendChild(document.createTextNode(" "));
+            } else {
+              const mascara = document.createElement("span");
+              mascara.className = "palavra";
+              const dentro = document.createElement("span");
+              dentro.className = "palavra-dentro";
+              dentro.textContent = parte;
+              dentro.style.setProperty("--i", indice++);
+              mascara.appendChild(dentro);
+              fragmento.appendChild(mascara);
+            }
+          });
+          no.replaceChild(fragmento, filho);
+        } else if (filho.nodeType === 1 && filho.tagName !== "BR") {
+          andar(filho);
+        }
+      });
+    };
+    andar(elemento);
+  }
+
+  if (titulo) {
+    if (reduzido) {
+      titulo.classList.add("titulo-cine", "pronto");
+    } else {
+      dividirTitulo(titulo);
+      titulo.classList.add("titulo-cine");
+      requestAnimationFrame(() => requestAnimationFrame(() => titulo.classList.add("pronto")));
+    }
+  }
+
+  /* Camadas do hero em sequência + indicador de rolagem */
+  if (hero) {
+    hero.classList.add("entrada-hero");
+    if (conteudoHero) conteudoHero.classList.remove("revelar");
+    document.querySelectorAll(CONFIG.heroItens).forEach((el, i) => {
+      el.classList.add("hero-item");
+      el.style.setProperty("--atraso", (320 + i * 140) + "ms");
+    });
+    if (CONFIG.proxima && !reduzido) {
+      const indicador = document.createElement("a");
+      indicador.className = "indicador-rolagem";
+      indicador.href = CONFIG.proxima;
+      indicador.setAttribute("aria-label", "Rolar para ver mais");
+      indicador.innerHTML = "<span></span>";
+      hero.appendChild(indicador);
+    }
+  }
+
+  /* Mais alvos de revelação e escalonamento dentro dos grupos */
+  if (CONFIG.revelarExtra) {
+    document.querySelectorAll(CONFIG.revelarExtra).forEach((el) => el.classList.add("revelar"));
+  }
+  CONFIG.grupos.forEach((seletor) => {
+    document.querySelectorAll(seletor).forEach((grupo) => {
+      [...grupo.children].forEach((filho, i) => {
+        filho.style.setProperty("--atraso", Math.min(i, 8) * 90 + "ms");
+      });
+    });
+  });
+  const observadorRevelar = ("IntersectionObserver" in window && !reduzido)
+    ? new IntersectionObserver((entradas) => {
+        entradas.forEach((entrada) => {
+          if (entrada.isIntersecting) {
+            entrada.target.classList.add("visivel");
+            observadorRevelar.unobserve(entrada.target);
+          }
+        });
+      }, { threshold: 0.1, rootMargin: "0px 0px -6% 0px" })
+    : null;
+  document.querySelectorAll(".revelar:not(.visivel)").forEach((el) => {
+    if (observadorRevelar) observadorRevelar.observe(el);
+    else el.classList.add("visivel");
+  });
+
+  /* Cartões: entrada escalonada, inclusive após busca/filtro */
+  const observadorCartoes = ("IntersectionObserver" in window && !reduzido)
+    ? new IntersectionObserver((entradas) => {
+        entradas.forEach((entrada) => {
+          if (!entrada.isIntersecting) return;
+          const el = entrada.target;
+          el.classList.add("visivel");
+          observadorCartoes.unobserve(el);
+          const atraso = parseInt(el.style.getPropertyValue("--atraso"), 10) || 0;
+          setTimeout(() => el.classList.add("assentado"), 900 + atraso);
+        });
+      }, { threshold: 0.08, rootMargin: "0px 0px -4% 0px" })
+    : null;
+
+  function prepararCartao(el, i) {
+    if (el.classList.contains("anim-cartao")) return;
+    el.classList.remove("revelar");
+    el.classList.add("anim-cartao");
+    el.style.setProperty("--atraso", Math.min(i, 8) * 55 + "ms");
+    el.querySelectorAll("button").forEach((b) => b.classList.add("brilho"));
+    if (observadorCartoes) observadorCartoes.observe(el);
+    else el.classList.add("visivel", "assentado");
+  }
+  document.querySelectorAll(CONFIG.cartoes).forEach(prepararCartao);
+  CONFIG.grades.forEach((seletor) => {
+    const grade = document.querySelector(seletor);
+    if (!grade || !("MutationObserver" in window)) return;
+    new MutationObserver(() => {
+      grade.querySelectorAll(CONFIG.cartoes).forEach(prepararCartao);
+    }).observe(grade, { childList: true });
+  });
+
+  /* Contadores com números reais do catálogo */
+  function animarContador(el, alvo) {
+    if (reduzido) { el.textContent = alvo; return; }
+    const inicio = performance.now();
+    const duracao = 1300;
+    const passo = (agora) => {
+      const p = Math.min((agora - inicio) / duracao, 1);
+      const suave = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(alvo * suave);
+      if (p < 1) requestAnimationFrame(passo);
+    };
+    requestAnimationFrame(passo);
+  }
+  Object.entries(CONFIG.numeros).forEach(([id, alvo]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (reduzido || !("IntersectionObserver" in window)) { el.textContent = alvo; return; }
+    const observador = new IntersectionObserver((entradas) => {
+      if (entradas[0].isIntersecting) {
+        animarContador(el, alvo);
+        observador.disconnect();
+      }
+    }, { threshold: 0.4 });
+    observador.observe(el);
+  });
+
+  /* Botões com brilho e leve magnetismo no mouse */
+  document.querySelectorAll(CONFIG.magneticos).forEach((b) => b.classList.add("brilho"));
+  if (ponteiroFino && !reduzido) {
+    let atual = null;
+    let quadroPendente = false;
+    let ultimoEvento = null;
+    const mover = () => {
+      quadroPendente = false;
+      const evento = ultimoEvento;
+      if (!evento) return;
+      const botao = evento.target.closest(CONFIG.magneticos);
+      if (botao !== atual) {
+        if (atual) atual.style.transform = "";
+        atual = botao;
+      }
+      if (!botao || botao.disabled) return;
+      const caixa = botao.getBoundingClientRect();
+      const dx = ((evento.clientX - caixa.left) / caixa.width - 0.5) * 9;
+      const dy = ((evento.clientY - caixa.top) / caixa.height - 0.5) * 7;
+      botao.style.transform = `translate(${dx.toFixed(1)}px, ${(dy - 2).toFixed(1)}px)`;
+    };
+    document.addEventListener("pointermove", (evento) => {
+      ultimoEvento = evento;
+      if (!quadroPendente) { quadroPendente = true; requestAnimationFrame(mover); }
+    }, { passive: true });
+    document.addEventListener("pointerleave", () => {
+      if (atual) { atual.style.transform = ""; atual = null; }
+    });
+  }
+
+  /* Rolagem: progresso, topo, parallax do hero e das imagens */
+  const imagensParallax = CONFIG.parallaxImagens
+    ? [...document.querySelectorAll(CONFIG.parallaxImagens)]
+    : [];
+  let heroVisivel = true;
+  if (hero && "IntersectionObserver" in window) {
+    new IntersectionObserver((entradas) => { heroVisivel = entradas[0].isIntersecting; })
+      .observe(hero);
+  }
+
+  function aplicarParallax(agora) {
+    const y = window.scrollY;
+    if (fundoHero && heroVisivel && y < window.innerHeight * 1.3) {
+      const deslocamento = Math.min(y * CONFIG.fatorParallax, CONFIG.tetoParallax);
+      const zoom = CONFIG.escalaHero + Math.sin(agora / 9000) * 0.02;
+      fundoHero.style.transform =
+        `translate3d(0, ${deslocamento.toFixed(1)}px, 0) scale(${zoom.toFixed(3)})`;
+    }
+    if (conteudoHero && heroVisivel && y < window.innerHeight) {
+      conteudoHero.style.transform = `translate3d(0, ${(-y * 0.055).toFixed(1)}px, 0)`;
+      conteudoHero.style.opacity = Math.max(0, 1 - y / (window.innerHeight * 0.85)).toFixed(3);
+    }
+    imagensParallax.forEach((img) => {
+      const caixa = img.getBoundingClientRect();
+      if (caixa.bottom < 0 || caixa.top > window.innerHeight) return;
+      const centro = (caixa.top + caixa.height / 2 - window.innerHeight / 2) / window.innerHeight;
+      img.style.transform = `translate3d(0, ${(centro * -22).toFixed(1)}px, 0) scale(1.09)`;
+    });
+  }
+
+  let rolagemPendente = false;
+  function aoRolar() {
+    if (rolagemPendente) return;
+    rolagemPendente = true;
+    requestAnimationFrame((agora) => {
+      rolagemPendente = false;
+      const y = window.scrollY;
+      const maximo = document.documentElement.scrollHeight - window.innerHeight;
+      barra.style.transform = `scaleX(${maximo > 0 ? Math.min(y / maximo, 1) : 0})`;
+      document.documentElement.classList.toggle("rolou-pagina", y > 90);
+      if (topo) topo.classList.toggle("rolou", y > 24);
+      if (!reduzido) aplicarParallax(agora);
+    });
+  }
+  window.addEventListener("scroll", aoRolar, { passive: true });
+  window.addEventListener("resize", aoRolar, { passive: true });
+  aoRolar();
+
+  /* Zoom lento contínuo do fundo do hero, só enquanto ele aparece */
+  if (!reduzido && fundoHero) {
+    const ciclo = (agora) => {
+      if (heroVisivel && !document.hidden) aplicarParallax(agora);
+      requestAnimationFrame(ciclo);
+    };
+    requestAnimationFrame(ciclo);
+  }
+})();

@@ -175,4 +175,158 @@ section h2{font-size:clamp(1.9rem,4.5vw,2.8rem);margin-bottom:1.4rem}
 .pgto-resumo dt{opacity:.75}.pgto-resumo dd{margin:0;font-weight:800}
 .botao-pagamento{width:100%;border:0;border-radius:999px;padding:1rem;background:var(--pgto-acento,#333);color:#fff;font:inherit;font-weight:800;cursor:pointer;margin-bottom:.7rem}
 .botao-pagamento:disabled{opacity:.45;cursor:not-allowed}
+:root{--cine-acento:var(--laranja);--cine-acento-2:var(--laranja-2);--cine-indicador:var(--creme);--cine-numeros-fundo:var(--fundo-2);--cine-numeros-borda:var(--borda);--cine-numeros-texto:var(--suave)}
 
+/* ---------- Movimento cinematográfico ----------
+   Entrada em camadas, revelação por rolagem, parallax leve e
+   microinterações. Animações apenas com transform e opacity,
+   sem biblioteca externa, e desligadas para quem prefere
+   menos movimento. */
+html { scroll-behavior: smooth; }
+section[id] { scroll-margin-top: 92px; }
+
+.progresso-leitura {
+  position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 90;
+  background: linear-gradient(90deg, var(--cine-acento), var(--cine-acento-2, var(--cine-acento)));
+  transform: scaleX(0); transform-origin: 0 50%; pointer-events: none;
+}
+
+/* Título do hero revelado palavra por palavra */
+html.js-anim .hero h1 { opacity: 0; }
+.hero h1.titulo-cine { opacity: 1; transition: opacity 0.35s ease; }
+.palavra {
+  display: inline-block; overflow: hidden; vertical-align: bottom;
+  padding-bottom: 0.15em; margin-bottom: -0.15em;
+}
+.palavra-dentro {
+  display: inline-block; opacity: 0;
+  transform: translateY(118%) rotate(2.5deg);
+  transition: transform 1.05s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.7s ease;
+  transition-delay: calc(140ms + var(--i, 0) * 75ms);
+  will-change: transform;
+}
+.titulo-cine.pronto .palavra-dentro { transform: none; opacity: 1; }
+
+/* Demais camadas do hero entram em sequência */
+.entrada-hero .hero-item {
+  opacity: 0;
+  animation: subir-suave 0.95s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--atraso, 0ms);
+}
+@keyframes subir-suave {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Indicador de rolagem */
+.indicador-rolagem {
+  position: absolute; right: clamp(1.2rem, 4vw, 3rem); bottom: 1.4rem; z-index: 6;
+  width: 30px; height: 48px; border: 2px solid currentColor; border-radius: 999px;
+  display: grid; justify-items: center; padding-top: 8px;
+  color: var(--cine-indicador, #fff); opacity: 0.85;
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+.indicador-rolagem span {
+  width: 5px; height: 9px; border-radius: 999px; background: currentColor;
+  animation: descer-ponto 1.9s ease-in-out infinite;
+}
+@keyframes descer-ponto {
+  0% { transform: translateY(0); opacity: 1; }
+  65% { transform: translateY(16px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 0; }
+}
+html.rolou-pagina .indicador-rolagem { opacity: 0; pointer-events: none; transform: translateY(8px); }
+
+/* Revelação por rolagem, mais longa e escalonada */
+.revelar {
+  transform: translateY(36px) scale(0.985);
+  transition: opacity 0.95s ease, transform 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--atraso, 0ms);
+}
+.revelar.visivel { opacity: 1; transform: none; }
+
+/* Cartões entram escalonados; depois de assentar, o hover fica ágil */
+body.js-anim .anim-cartao {
+  opacity: 0; transform: translateY(34px) scale(0.98);
+  transition: opacity 0.85s ease, transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+  transition-delay: var(--atraso, 0ms), var(--atraso, 0ms), 0s;
+}
+body.js-anim .anim-cartao.visivel { opacity: 1; transform: none; }
+body.js-anim .anim-cartao.assentado {
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.38s ease;
+  transition-delay: 0s;
+}
+
+/* Faixa de números do próprio catálogo */
+.numeros {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem;
+  padding: clamp(1.6rem, 4vw, 2.4rem) clamp(1rem, 4vw, 3rem);
+  background: var(--cine-numeros-fundo, transparent);
+  border-block: 1px solid var(--cine-numeros-borda, transparent);
+  text-align: center;
+}
+.numero strong {
+  display: block; font-size: clamp(2rem, 5vw, 3rem); line-height: 1;
+  color: var(--cine-acento); font-variant-numeric: tabular-nums;
+}
+.numero span { display: block; margin-top: 0.45rem; font-size: 0.92rem; color: var(--cine-numeros-texto, inherit); }
+
+/* Brilho que atravessa o botão no hover */
+.brilho { position: relative; overflow: hidden; isolation: isolate; }
+.brilho::after {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.35) 50%, transparent 70%);
+  transform: translateX(-160%) skewX(-12deg);
+  transition: transform 0.75s ease;
+}
+.brilho:hover::after { transform: translateX(160%) skewX(-12deg); }
+
+/* Modais e véus entram com movimento suave */
+dialog[open] { animation: modal-sobe 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+dialog::backdrop { animation: surgir 0.4s ease; }
+@keyframes modal-sobe {
+  from { opacity: 0; transform: translateY(34px) scale(0.965); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes surgir { from { opacity: 0; } to { opacity: 1; } }
+@keyframes entrar-direita { from { transform: translateX(105%); } to { transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  html.js-anim .hero h1 { opacity: 1; }
+  .palavra-dentro { transform: none; opacity: 1; transition: none; }
+  .entrada-hero .hero-item { animation: none; opacity: 1; }
+  .indicador-rolagem span { animation: none; }
+  .revelar, body.js-anim .anim-cartao { opacity: 1; transform: none; transition: none; }
+  .progresso-leitura { display: none; }
+  dialog[open], dialog::backdrop { animation: none; }
+  .brilho::after { display: none; }
+}
+
+/* Ajustes do restaurante */
+.numero strong { font-family: Fraunces, serif; }
+.topo { transition: box-shadow 0.35s ease, background 0.35s ease; }
+.topo.rolou { box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5); background: rgba(23, 16, 12, 0.97); }
+.hero-foto { will-change: transform; }
+.destaque, .prato { transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.38s ease; }
+.destaque:hover, .prato:hover { transform: translateY(-7px); box-shadow: var(--sombra); }
+.destaque img, .prato img { transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1); }
+.destaque:hover img, .prato:hover img { transform: scale(1.08); }
+.sobre img { will-change: transform; }
+.filtro { transition: transform 0.25s ease, background 0.25s ease, color 0.25s ease; }
+.filtro:hover { transform: translateY(-2px); }
+.grade-horarios div { transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.38s ease; }
+.grade-horarios div:hover { transform: translateY(-5px); border-color: rgba(255, 179, 71, 0.45); }
+.faq details { transition: border-color 0.3s ease; }
+.faq details[open] { border-color: rgba(255, 179, 71, 0.45); }
+.carrinho { animation: entrar-direita 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+.fundo-carrinho { animation: surgir 0.4s ease; }
+.aviso { animation: aviso-sobe 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes aviso-sobe {
+  from { opacity: 0; transform: translate(-50%, 18px); }
+  to { opacity: 1; transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .carrinho, .fundo-carrinho, .aviso { animation: none; }
+  .destaque img, .prato img { transition: none; }
+}
