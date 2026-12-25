@@ -13,6 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="theme-color" id="meta-tema" content="#17100c">
+<script>(function(){try{var t=localStorage.getItem("sabor-brasa-tema-demo");if(t!=="claro"&&t!=="escuro")t=window.matchMedia("(prefers-color-scheme: light)").matches?"claro":"escuro";document.documentElement.dataset.tema=t;document.getElementById("meta-tema").content=t==="claro"?"#fdf6ec":"#17100c";}catch(e){document.documentElement.dataset.tema="escuro";}})();</script>
 <link rel="stylesheet" href="estilo.css">
 <script>document.documentElement.classList.add("js-anim");setTimeout(function(){if(!document.querySelector(".titulo-cine"))document.documentElement.classList.remove("js-anim")},2500);</script>
 <script type="application/ld+json">
@@ -22,6 +24,7 @@
 <body>
 <a class="pular" href="#cardapio">Pular para o cardápio</a>
 <div class="faixa-demo" role="note">Projeto demonstrativo de portfólio — marca, preços e contato fictícios.</div>
+<div class="aviso-offline" id="aviso-offline" role="status" hidden>📴 Você está sem internet. Se esta página já foi aberta antes neste aparelho, ela mostra a versão salva do cardápio — que pode estar desatualizada. Para enviar o pedido pelo WhatsApp, é preciso conexão.</div>
 
 <header class="topo" id="topo">
   <a class="marca" href="#topo" aria-label="Sabor e Brasa, início">
@@ -29,12 +32,16 @@
     <span>Sabor <em>&amp;</em> Brasa</span>
   </a>
   <nav class="menu" aria-label="Navegação principal">
+    <a href="#prato-do-dia">Prato do dia</a>
+    <a href="#combo-montavel">Monte seu combo</a>
     <a href="#cardapio">Cardápio</a>
-    <a href="#sobre">Sobre</a>
+    <a href="#pedido-grupo">Pedido para grupo</a>
+    <a href="#orcamento">Orçamento rápido</a>
     <a href="#horarios">Horários</a>
     <a href="#faq">Dúvidas</a>
   </nav>
-  <button class="botao-carrinho" id="abrir-carrinho" aria-haspopup="dialog" aria-controls="carrinho">
+  <button type="button" class="botao-tema" id="alternar-tema" aria-pressed="false" aria-label="Ativar tema claro"><span aria-hidden="true" id="icone-tema">☀️</span><span class="tema-texto" id="texto-tema">Tema claro</span></button>
+  <button type="button" class="botao-carrinho" id="abrir-carrinho" aria-haspopup="dialog" aria-controls="carrinho" aria-expanded="false">
     🧺 Pedido <span class="contador" id="contador" aria-label="itens no pedido">0</span>
   </button>
 </header>
@@ -63,6 +70,24 @@
     <div class="numero"><strong id="num-itens">0</strong><span>itens no cardápio</span></div>
     <div class="numero"><strong id="num-categorias">0</strong><span>categorias para escolher</span></div>
     <div class="numero"><strong id="num-pagamento">0</strong><span>formas de pagamento</span></div>
+  </section>
+
+  <section class="prato-dia revelar" id="prato-do-dia" aria-labelledby="titulo-prato-dia">
+    <img id="prato-dia-imagem" src="imagens/risoto.webp" alt="Foto ilustrativa do prato do dia" loading="lazy" decoding="async">
+    <div>
+      <p class="cupom-selo" id="prato-dia-selo">Cardápio do dia • demonstrativo</p>
+      <h2 id="titulo-prato-dia">Prato do dia</h2>
+      <h3 id="prato-dia-nome">—</h3>
+      <p id="prato-dia-descricao"></p>
+      <p class="prato-dia-meta"><strong id="prato-dia-preco">R$ 0,00</strong> <span id="prato-dia-tempo"></span></p>
+      <div class="almoco-caixa">
+        <p class="almoco-rotulo" id="almoco-rotulo">Almoço da casa: das 11h às 15h, nos dias de funcionamento.</p>
+        <p class="almoco-contagem" id="almoco-contagem" aria-hidden="true">--:--:--</p>
+        <p class="almoco-status" id="almoco-status" aria-live="polite"></p>
+      </div>
+      <button type="button" class="botao botao-principal" id="adicionar-prato-dia">Adicionar prato do dia ao pedido</button>
+      <p class="combo-nota">O prato do dia muda conforme o dia da semana (rotação demonstrativa, com preço do cardápio). A contagem mostra o horário real do almoço — fora dele, indicamos o próximo almoço, sem pressa inventada. Segunda é folga da casa.</p>
+    </div>
   </section>
 
   <section class="cupom-dia revelar" aria-labelledby="titulo-cupom">
@@ -112,10 +137,40 @@
     </div>
   </section>
 
+  <section class="combo-montavel revelar" id="combo-montavel" aria-labelledby="titulo-combo">
+    <div class="cardapio-cabecalho">
+      <p class="cupom-selo">Combo montável • demonstrativo</p>
+      <h2 id="titulo-combo">Monte seu combo</h2>
+      <p>Escolha um prato, uma bebida e uma sobremesa. O combo tem <strong>preço fechado com 15% de desconto</strong> sobre a soma dos itens separados — a economia aparece abaixo, sem letra miúda. Valores demonstrativos.</p>
+    </div>
+    <div class="combo-grade">
+      <div class="campo-combo">
+        <label for="combo-prato">1. Prato</label>
+        <select id="combo-prato"></select>
+      </div>
+      <div class="campo-combo">
+        <label for="combo-bebida">2. Bebida</label>
+        <select id="combo-bebida"></select>
+      </div>
+      <div class="campo-combo">
+        <label for="combo-sobremesa">3. Sobremesa</label>
+        <select id="combo-sobremesa"></select>
+      </div>
+    </div>
+    <div class="combo-resumo" aria-live="polite">
+      <div><span>Soma dos itens separados</span><strong id="combo-soma">R$ 0,00</strong></div>
+      <div><span>Preço fechado do combo (−15%)</span><strong id="combo-preco">R$ 0,00</strong></div>
+      <div class="combo-economia-linha"><span>Você economiza</span><strong id="combo-economia">R$ 0,00</strong></div>
+      <div><span>Preparo estimado do combo*</span><strong id="combo-tempo">—</strong></div>
+    </div>
+    <button type="button" class="botao botao-principal" id="adicionar-combo">Adicionar combo ao pedido</button>
+    <p class="combo-nota">* Tempo de preparo é uma estimativa demonstrativa. O combo entra no carrinho como um item só, com as três escolhas descritas.</p>
+  </section>
+
   <section class="cardapio" id="cardapio" aria-labelledby="titulo-cardapio">
     <div class="cardapio-cabecalho revelar">
       <h2 id="titulo-cardapio">Cardápio</h2>
-      <p>Escolha, adicione ao pedido e envie pelo WhatsApp. Preços demonstrativos.</p>
+      <p>Escolha, adicione ao pedido e envie pelo WhatsApp. Preços demonstrativos. Toque no coração para salvar favoritos neste navegador; a busca e o filtro lembram sua última escolha. * Tempos de preparo são estimativas demonstrativas.</p>
     </div>
 
     <div class="ferramentas">
@@ -123,12 +178,86 @@
         <span class="sr-only">Buscar no cardápio</span>
         <input type="search" id="busca" placeholder="Buscar prato, bebida, sobremesa..." autocomplete="off">
       </label>
-      <div class="filtros" id="filtros" role="group" aria-label="Filtrar por categoria"></div>
+      <div class="filtros" id="filtros" role="group" aria-label="Filtrar por categoria ou favoritos"></div>
+      <button type="button" class="limpar-busca" id="limpar-busca">Limpar busca e filtro</button>
     </div>
 
     <p class="resultado-busca" id="resultado-busca" aria-live="polite"></p>
     <div class="grade-pratos" id="grade-pratos"></div>
     <p class="vazio" id="vazio" hidden>Nenhum item encontrado. Tente outra busca ou categoria.</p>
+  </section>
+
+  <section class="pedido-grupo revelar" id="pedido-grupo" aria-labelledby="titulo-grupo">
+    <div class="cardapio-cabecalho">
+      <p class="cupom-selo">Pedido para grupos • demonstrativo</p>
+      <h2 id="titulo-grupo">Pedido para o grupo, sem confusão na hora de dividir</h2>
+      <p>Escolha quantas pessoas são e o prato de cada uma (o nome é opcional — pode deixar “Pessoa 1”, “Pessoa 2”…). Você vê o subtotal de cada pessoa, o total do grupo e quanto fica para cada um dividindo igualmente. Ao adicionar, o grupo entra no carrinho como um item só, com a divisão descrita — e segue assim para o WhatsApp e para a confirmação.</p>
+    </div>
+    <div class="campo-combo grupo-quantidade">
+      <label for="grupo-pessoas">Quantas pessoas?</label>
+      <input type="number" id="grupo-pessoas" min="2" max="12" step="1" value="4" inputmode="numeric">
+      <small class="campo-nota">De 2 a 12 pessoas nesta demonstração.</small>
+    </div>
+    <div class="grupo-linhas" id="grupo-linhas"></div>
+    <div class="combo-resumo grupo-resumo" aria-live="polite">
+      <div><span>Total do grupo</span><strong id="grupo-total">R$ 0,00</strong></div>
+      <div><span id="grupo-divisao-rotulo">Dividindo igualmente</span><strong id="grupo-por-pessoa">R$ 0,00 por pessoa</strong></div>
+    </div>
+    <button type="button" class="botao botao-principal" id="adicionar-grupo">Adicionar pedido do grupo ao carrinho</button>
+    <p class="combo-nota">Os nomes ficam nesta página e na mensagem do pedido que você enviar; se você finalizar o pedido, a descrição dele fica salva só neste navegador para o “peça de novo” (e pode ser apagada naquela seção) — nada vai para servidor. Quem ficar “sem prato” entra na divisão igual; se preferir outra divisão, ajuste as quantidades ou combine no grupo. Valores demonstrativos.</p>
+  </section>
+
+  <section class="orcamento revelar" id="orcamento" aria-labelledby="titulo-orcamento">
+    <div class="cardapio-cabecalho">
+      <p class="cupom-selo">Atendimento inicial • perguntas rápidas</p>
+      <h2 id="titulo-orcamento">Orçamento rápido em 4 perguntas</h2>
+      <p>Responda rapidinho e a gente monta uma sugestão com preços reais do cardápio acima, para você já ter uma estimativa antes de chamar no WhatsApp. É uma estimativa demonstrativa — o preço final, a disponibilidade e a taxa de entrega (se houver) são confirmados pela casa, sem compromisso.</p>
+    </div>
+    <div class="orcamento-grade">
+      <div class="campo-combo">
+        <label for="orc-pessoas">1. Para quantas pessoas?</label>
+        <input type="number" id="orc-pessoas" min="1" max="50" step="1" value="4" inputmode="numeric">
+      </div>
+      <div class="campo-combo">
+        <label for="orc-ocasiao">2. Qual é a ocasião?</label>
+        <select id="orc-ocasiao">
+          <option value="almoço em família">Almoço em família</option>
+          <option value="aniversário">Aniversário</option>
+          <option value="almoço da equipe/empresa">Almoço da equipe/empresa</option>
+          <option value="jantar a dois">Jantar a dois</option>
+          <option value="outra ocasião">Outra ocasião</option>
+        </select>
+      </div>
+      <fieldset class="campo-combo orc-entrega">
+        <legend>3. Retirada ou entrega?</legend>
+        <label><input type="radio" name="orc-entrega" value="retirada" checked> Retirada no balcão</label>
+        <label><input type="radio" name="orc-entrega" value="entrega"> Entrega (taxa a confirmar)</label>
+      </fieldset>
+      <div class="campo-combo">
+        <label for="orc-faixa">4. Quanto pretende gastar por pessoa?</label>
+        <select id="orc-faixa">
+          <option value="40">Até R$ 40 por pessoa</option>
+          <option value="60" selected>De R$ 40 a R$ 60 por pessoa</option>
+          <option value="90">De R$ 60 a R$ 90 por pessoa</option>
+          <option value="livre">Acima de R$ 90 / sem faixa definida</option>
+        </select>
+      </div>
+    </div>
+    <button type="button" class="botao botao-principal" id="gerar-orcamento">Montar meu orçamento estimado</button>
+    <div class="orcamento-resultado" id="orc-resultado" hidden aria-live="polite">
+      <h3 id="orc-resultado-titulo">Sua estimativa</h3>
+      <ul class="orcamento-itens" id="orc-itens"></ul>
+      <div class="combo-resumo">
+        <div><span>Estimativa por pessoa</span><strong id="orc-por-pessoa">R$ 0,00</strong></div>
+        <div><span id="orc-total-rotulo">Total estimado</span><strong id="orc-total">R$ 0,00</strong></div>
+      </div>
+      <p class="combo-nota" id="orc-nota"></p>
+      <div class="orcamento-acoes">
+        <button type="button" class="botao botao-whatsapp orc-whatsapp" id="orc-whatsapp">Pedir confirmação no WhatsApp</button>
+        <button type="button" class="botao botao-claro" id="orc-adicionar">Adicionar sugestão ao pedido</button>
+      </div>
+      <p class="combo-nota">Botão demonstrativo: num projeto real, ele abre o WhatsApp do restaurante com o resumo do orçamento já montado, pedindo a confirmação do preço final.</p>
+    </div>
   </section>
 
   <section class="sobre revelar" id="sobre" aria-labelledby="titulo-sobre">
@@ -164,7 +293,7 @@
       <div><span>Sexta e sábado</span><strong>11h às 23h30</strong></div>
       <div><span>Domingo</span><strong>11h às 21h</strong></div>
     </div>
-    <p class="horarios-nota">Horários demonstrativos. Pedidos pelo WhatsApp durante todo o funcionamento.</p>
+    <p class="horarios-nota">Horários demonstrativos. Pedidos pelo WhatsApp durante todo o funcionamento. O almoço (prato do dia) é servido das 11h às 15h nos dias de funcionamento; segunda é folga.</p>
   </section>
 
   <section class="faq revelar" id="faq" aria-labelledby="titulo-faq">
@@ -172,6 +301,12 @@
     <details><summary>Como faço meu pedido?</summary><p>Escolha os itens no cardápio, toque em “Adicionar”, abra o pedido e envie pelo WhatsApp. A mensagem já vai montada com itens e total.</p></details>
     <details><summary>Preciso baixar aplicativo?</summary><p>Não. O cardápio abre direto no navegador do celular, sem cadastro.</p></details>
     <details><summary>Quais formas de pagamento são aceitas?</summary><p>Pix, cartão de crédito ou pagamento na entrega/retirada — você escolhe na etapa de pagamento ao fechar o pedido. Nesta demonstração, nenhum pagamento real é processado.</p></details>
+    <details><summary>Como funciona o combo montável?</summary><p>Você escolhe prato, bebida e sobremesa e o combo sai com preço fechado 15% menor que a soma dos itens separados, com a economia mostrada antes de adicionar. Nesta demonstração, valores e desconto são fictícios.</p></details>
+    <details><summary>Meus favoritos e minha busca ficam salvos?</summary><p>Sim, só neste navegador e neste aparelho: favoritos, última busca/filtro, tema escolhido e último pedido ficam no armazenamento local do navegador. Nada é enviado para servidor, e você pode limpar a busca e o filtro pelo botão logo abaixo dos filtros.</p></details>
+    <details><summary>Como funciona o prato do dia e a contagem do almoço?</summary><p>O prato do dia muda conforme o dia da semana e o almoço é servido das 11h às 15h nos dias de funcionamento (segunda é folga). A contagem na página mostra quanto falta para o almoço terminar — ou, fora do horário, quando é o próximo almoço. Nesta demonstração, prato, rotação e horários são fictícios.</p></details>
+    <details><summary>Posso montar um pedido para várias pessoas e dividir a conta?</summary><p>Sim: na seção “Pedido para o grupo”, você escolhe o prato de cada pessoa (nome opcional), vê o subtotal de cada um, o total e quanto fica por pessoa dividindo igualmente. O grupo entra no carrinho como um item só, com a divisão descrita na mensagem do WhatsApp e na confirmação.</p></details>
+    <details><summary>O orçamento rápido é o preço final?</summary><p>Não: é uma estimativa demonstrativa montada com os preços do cardápio a partir das suas respostas (pessoas, ocasião, retirada ou entrega e faixa por pessoa). O preço final, a disponibilidade e a taxa de entrega, se houver, são confirmados pela casa no WhatsApp.</p></details>
+    <details><summary>O cardápio abre com internet fraca ou sem internet?</summary><p>Depois da primeira visita com conexão, o navegador guarda uma cópia do essencial da página (cardápio, preços e fotos) neste aparelho. Com internet fraca ou sem internet, a página abre dessa cópia e avisa que você está offline — os preços podem estar desatualizados e o envio pelo WhatsApp precisa de conexão. Ao voltar a internet, a página busca a versão mais nova.</p></details>
     <details><summary>Este restaurante existe?</summary><p>Não: é um projeto demonstrativo de portfólio, com marca, preços e contato fictícios, criado para mostrar como o site do seu restaurante pode funcionar.</p></details>
   </section>
 </main>
@@ -185,14 +320,14 @@
 <aside class="carrinho" id="carrinho" role="dialog" aria-modal="true" aria-labelledby="titulo-carrinho" hidden>
   <div class="carrinho-topo">
     <h2 id="titulo-carrinho">Seu pedido</h2>
-    <button class="fechar" id="fechar-carrinho" aria-label="Fechar pedido">✕</button>
+    <button type="button" class="fechar" id="fechar-carrinho" aria-label="Fechar pedido">✕</button>
   </div>
   <div class="carrinho-itens" id="carrinho-itens"></div>
   <p class="carrinho-vazio" id="carrinho-vazio">Seu pedido está vazio. Adicione itens do cardápio para começar.</p>
-  <label class="campo">Seu nome (opcional)
+  <label class="campo" for="nome-cliente">Seu nome (opcional)
     <input type="text" id="nome-cliente" placeholder="Como podemos te chamar?" autocomplete="name">
   </label>
-  <label class="campo">Observações (opcional)
+  <label class="campo" for="observacoes">Observações (opcional)
     <textarea id="observacoes" rows="2" placeholder="Ex.: sem cebola, ponto da carne, endereço de entrega..."></textarea>
   </label>
   <div class="campo">
@@ -215,14 +350,14 @@
     <div id="linha-desconto" hidden><span id="rotulo-desconto">Desconto do cupom</span><strong id="desconto">− R$ 0,00</strong></div>
   </div>
   <div class="carrinho-total"><span>Total</span><strong id="total">R$ 0,00</strong></div>
-  <button class="botao botao-pagamento" id="ir-pagamento" disabled>Ir para o pagamento</button>
-  <button class="botao botao-whatsapp" id="enviar-whatsapp" disabled>Enviar pedido pelo WhatsApp</button>
+  <button type="button" class="botao botao-pagamento" id="ir-pagamento" disabled>Ir para o pagamento</button>
+  <button type="button" class="botao botao-whatsapp" id="enviar-whatsapp" disabled>Enviar pedido pelo WhatsApp</button>
   <p class="carrinho-nota">Botão demonstrativo: num projeto real, ele abre o WhatsApp do restaurante com o pedido montado.</p>
 </aside>
 
 <div class="barra-mobile" aria-label="Acesso rápido ao pedido">
   <a class="barra-mobile-cardapio" href="#cardapio">Cardápio</a>
-  <button type="button" class="barra-mobile-pedido" id="abrir-carrinho-mobile" aria-haspopup="dialog" aria-controls="carrinho">
+  <button type="button" class="barra-mobile-pedido" id="abrir-carrinho-mobile" aria-haspopup="dialog" aria-controls="carrinho" aria-expanded="false">
     <span id="barra-mobile-texto">🧺 Ver pedido</span>
   </button>
 </div>
@@ -292,6 +427,7 @@
       <p class="pgto-aviso" role="note">Isto foi uma simulação: <strong>nenhum pagamento foi processado</strong> e nenhum pedido real foi enviado.</p>
       <dl class="pgto-resumo">
         <div><dt>Número do pedido</dt><dd id="pgto-numero-pedido">DEMO-000000</dd></div>
+        <div><dt>Itens do pedido</dt><dd id="pgto-itens-resumo">—</dd></div>
         <div><dt>Forma de pagamento</dt><dd id="pgto-forma-resumo">—</dd></div>
         <div><dt>Retirada</dt><dd id="pgto-retirada-resumo">—</dd></div>
         <div><dt>Cupom (demonstrativo)</dt><dd id="pgto-cupom-resumo">Nenhum</dd></div>

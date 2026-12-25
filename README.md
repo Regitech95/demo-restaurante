@@ -10,7 +10,11 @@ Site demonstrativo de restaurante com cardápio digital, criado como peça de po
 - Seção de pratos em destaque
 - Cardápio com 12 itens em 6 categorias (entradas, pratos principais, lanches, combos, bebidas e sobremesas)
 - Busca instantânea por nome, descrição ou categoria (sem acento também funciona)
-- Filtro por categoria
+- Filtro por categoria e por **favoritos**: coração em cada item (`aria-pressed`), salvo no `localStorage` do navegador, com filtro "♥ Favoritos" e contagem
+- Busca e filtro lembram a última escolha (`localStorage`, restaurados ao abrir; dado inválido é ignorado) e há botão para limpar os dois
+- **Combo montável**: o cliente escolhe prato + bebida + sobremesa e vê soma dos itens separados, preço fechado com 15% de desconto e a economia antes de adicionar; o combo entra no carrinho como um item só (nome com as três escolhas) e aparece no total, na mensagem do WhatsApp e na tela de confirmação — inclusive no "peça de novo"
+- Tempo estimado de preparo por item (`tempoPreparoMin` nos dados), exibido nos cartões, nas opções do combo e no carrinho, rotulado como estimativa demonstrativa; a mensagem do WhatsApp leva a maior estimativa do pedido
+- Tema claro/escuro conforme o aparelho (`prefers-color-scheme`) com botão manual no topo que persiste a escolha no navegador; contraste conferido nos dois temas sem perder a identidade (creme + laranja da brasa)
 - Carrinho de pedido com quantidades, subtotal por item e total formatado em reais
 - Campo de nome e observações do pedido
 - Horário de retirada no carrinho: opções a cada 30 minutos dentro dos horários fictícios exibidos na página (segunda é folga, então oferece os horários de terça), com validação antes do pagamento e do envio; o horário escolhido entra na mensagem do WhatsApp e na tela de confirmação
@@ -21,10 +25,14 @@ Site demonstrativo de restaurante com cardápio digital, criado como peça de po
 - Imagens fora do topo com carregamento preguiçoso (`loading="lazy"` + `decoding="async"`) e `preconnect` para as fontes
 - Botão que monta a mensagem do pedido e abre o WhatsApp (número fictício nesta demonstração)
 - Etapa de pagamento demonstrativa no fechamento do pedido: Pix, cartão de crédito com parcelas ou pagar na entrega/retirada, com tela de confirmação
+- **Cardápio do dia + contagem do almoço**: prato do dia rotativo por dia da semana (item real do cardápio, com o preço do cardápio; domingo Combo Família, sábado Combo Casal), almoço demonstrativo das 11h às 15h nos dias de funcionamento (segunda é folga, coerente com os horários exibidos), contagem regressiva ao vivo até o fim do almoço e, fora do horário, indicação honesta do próximo almoço (sem urgência inventada); botão adiciona o prato do dia ao pedido. A contagem visual tem segundos; para leitores de tela, o aviso é em horas/minutos, sem anunciar a cada segundo
+- **Pedido para grupos**: de 2 a 12 pessoas, prato e quantidade por pessoa, nome opcional (padrão “Pessoa 1”, “Pessoa 2”…), subtotal de cada pessoa, total do grupo e divisão igual transparente (quem fica “sem prato” entra na divisão, e isso é dito na página). O grupo entra no carrinho como um item só, com a divisão descrita no detalhe — e aparece igual na mensagem do WhatsApp, na tela de confirmação e no “peça de novo”, sem alterar o fluxo de pedido normal
+- **Atendimento inicial com orçamento rápido**: 4 perguntas (quantas pessoas, ocasião, retirada ou entrega demonstrativa, faixa de gasto por pessoa) geram uma sugestão por pessoa montada só com preços reais do cardápio — prato, e bebida/sobremesa quando cabem na faixa (com os três itens, vale o preço fechado do combo montável, −15%) — com estimativa por pessoa e total. O resumo deixa claro que é estimativa demonstrativa: preço final, disponibilidade e taxa de entrega são confirmados pela casa. Botões para pedir a confirmação no WhatsApp (número fictício, mensagem já montada) ou adicionar a sugestão ao pedido
+- **Internet fraca / offline**: `sw.js` guarda o essencial (página, estilo, script e fotos do cardápio) no aparelho depois da primeira visita com conexão. HTML/CSS/JS buscam primeiro a rede, com limite de espera de 3,5s, e usam a cópia salva se a rede estiver lenta ou fora — a cópia é atualizada quando a rede responde, então a página não fica presa numa versão velha; fotos vêm da cópia e atualizam em segundo plano. Cache versionado (`sabor-brasa-demo-v1`): ao publicar versão nova, aumente a versão em `sw.js` e as cópias antigas são apagadas sozinhas. O registro só acontece em `http`/`https` e falha em silêncio — em `file://` ou navegador sem suporte, a página funciona normalmente, sem cache. Sem internet, um aviso honesto explica que a página pode estar desatualizada e que o WhatsApp precisa de conexão
 - Seções sobre a casa, horários de funcionamento e perguntas frequentes
 - Layout responsivo, pensado primeiro para o celular
 - Movimento cinematográfico: hero em camadas com título revelado palavra por palavra, parallax leve, revelação escalonada por rolagem, contadores do próprio catálogo, barra de progresso de leitura e microinterações nos botões e cartões (CSS + JS puro, só `transform`/`opacity`, desligado com `prefers-reduced-motion`)
-- Acessibilidade: navegação por teclado, foco visível, textos alternativos, regiões anunciadas para leitores de tela e respeito a `prefers-reduced-motion`
+- Acessibilidade: navegação por teclado com foco visível reforçado, foco preso no carrinho aberto (Tab circula, Esc fecha e o foco volta ao botão que abriu), `aria-expanded`/`aria-pressed` nos botões de estado, labels explícitos, textos alternativos, regiões anunciadas para leitores de tela e respeito a `prefers-reduced-motion`
 - SEO básico: título, descrição, Open Graph e dados estruturados de restaurante
 
 ## Tecnologias
@@ -42,15 +50,20 @@ python3 -m http.server 8000
 # depois acesse http://localhost:8000
 ```
 
+Abrindo direto do arquivo (`file://`), tudo funciona, menos o cache offline: o `sw.js` só é registrado em `http`/`https` (inclui `localhost`), que é como a página roda publicada.
+
 ## Estrutura
 
 ```
 demo-restaurante/
 ├── index.html      # página única do site
 ├── estilo.css      # identidade visual e responsivo
-├── script.js       # cardápio, busca, filtros e carrinho
+├── script.js       # cardápio, busca, filtros, carrinho, grupo e orçamento
+├── sw.js           # cache do essencial para internet fraca/offline
 └── imagens/        # fotos ilustrativas dos pratos
 ```
+
+**Arquivos para publicar (todos, juntos):** `index.html`, `estilo.css`, `script.js`, `sw.js` e a pasta `imagens/` inteira. O `sw.js` precisa ficar na mesma pasta do `index.html` para o cache funcionar. Ao publicar uma versão nova, aumente `VERSAO_CACHE` em `sw.js` (ex.: `v1` → `v2`) para os aparelhos trocarem a cópia salva.
 
 ## Pagamento (demonstrativo)
 
@@ -67,6 +80,6 @@ Num projeto real, o pagamento entra por um **provedor/gateway reconhecido** (Pix
 ## Como adaptar para um restaurante real
 
 1. Troque o nome, as fotos e os textos em `index.html`.
-2. Edite os itens, categorias e preços na lista `CARDAPIO` em `script.js`.
+2. Edite os itens, categorias e preços na lista `CARDAPIO` em `script.js`. Ajuste também os horários (`HORARIOS_CASA`), o horário do almoço (`ALMOCO_INICIO`/`ALMOCO_FIM`) e a rotação do prato do dia (`PRATO_DO_DIA`) para os da casa real.
 3. Substitua `WHATSAPP_DEMONSTRATIVO` pelo número real do restaurante, com código do país e DDD (ex.: `5511999999999`).
-4. Publique em qualquer hospedagem estática e compartilhe o link na bio e nos stories.
+4. Publique em qualquer hospedagem estática (HTTPS, para o cache offline funcionar) todos os arquivos da lista acima — incluindo o `sw.js` — e compartilhe o link na bio e nos stories. A cada atualização publicada, aumente `VERSAO_CACHE` em `sw.js`.
