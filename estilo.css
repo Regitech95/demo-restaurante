@@ -330,3 +330,60 @@ dialog::backdrop { animation: surgir 0.4s ease; }
   .carrinho, .fundo-carrinho, .aviso { animation: none; }
   .destaque img, .prato img { transition: none; }
 }
+
+/* ---------- Cupom do dia, peça de novo, prova social e barra mobile ---------- */
+.cupom-dia{display:grid;gap:1.4rem;align-items:center;background:linear-gradient(135deg,rgba(255,122,26,.16),rgba(201,59,29,.12));
+  border:1px dashed rgba(255,179,71,.55);border-radius:var(--raio);margin-top:clamp(2rem,5vw,3.5rem)}
+.cupom-dia h2{margin-bottom:.6rem}
+.cupom-dia p{color:var(--suave);margin:0}
+.cupom-selo{text-transform:uppercase;letter-spacing:.16em;font-size:.75rem;font-weight:800;color:var(--laranja-2);margin:0 0 .5rem}
+.cupom-caixa{display:grid;gap:.7rem;justify-items:start}
+.cupom-codigo{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:clamp(1.4rem,4vw,1.9rem);font-weight:800;
+  letter-spacing:.08em;background:var(--fundo);border:1px dashed var(--laranja-2);border-radius:14px;padding:.55rem 1.1rem;color:var(--laranja-2)}
+.cupom-caixa small{color:var(--suave)}
+
+.peca-de-novo{display:grid;gap:1.2rem;align-items:center;background:var(--cartao);border:1px solid var(--borda);
+  border-radius:var(--raio);margin-top:1.2rem}
+.peca-de-novo[hidden]{display:none}
+.peca-de-novo h2{margin-bottom:.5rem}
+.peca-de-novo p{color:var(--creme-2);margin:0}
+.peca-de-novo-nota{color:var(--suave)!important;font-size:.92rem;margin-top:.5rem!important}
+.peca-de-novo-acoes{display:flex;flex-wrap:wrap;gap:.7rem}
+
+.prova-social p{color:var(--suave);max-width:46rem}
+.grade-prova{display:grid;gap:1rem;margin-top:1.4rem}
+.prova-item{background:var(--cartao);border:1px dashed var(--borda);border-radius:var(--raio);padding:1.3rem}
+.prova-item span{font-size:1.7rem;display:block;margin-bottom:.6rem}
+.prova-item h3{margin-bottom:.4rem}
+.prova-item p{margin:0;font-size:.95rem}
+
+.campo select{background:var(--fundo);border:1px solid var(--borda);border-radius:12px;color:var(--texto);padding:.8rem;font:inherit;width:100%}
+.campo-nota{color:var(--suave);font-weight:400;font-size:.86rem}
+.cupom-linha{display:flex;gap:.5rem}
+.cupom-linha input{flex:1;min-width:0;text-transform:uppercase}
+.cupom-linha button{border:0;border-radius:12px;padding:0 1.1rem;background:var(--laranja);color:#221005;font-weight:800}
+.resumo-valores{display:grid;gap:.45rem;margin-top:1.3rem;padding-top:1rem;border-top:1px solid var(--borda)}
+.resumo-valores div{display:flex;justify-content:space-between;gap:1rem;color:var(--suave)}
+.resumo-valores strong{color:var(--creme)}
+#linha-desconto strong{color:var(--verde)}
+.carrinho-total{margin-top:.7rem}
+
+/* Barra fixa de pedido: só no celular, com respiro no fim da página */
+.barra-mobile{display:none}
+@media(max-width:719px){
+  body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+  .barra-mobile{position:fixed;left:0;right:0;bottom:0;z-index:44;display:flex;gap:.6rem;align-items:stretch;
+    padding:.6rem .8rem calc(.6rem + env(safe-area-inset-bottom,0px));
+    background:rgba(23,16,12,.96);backdrop-filter:blur(10px);border-top:1px solid var(--borda)}
+  .barra-mobile-cardapio{display:grid;place-items:center;border:1px solid var(--borda);border-radius:999px;
+    padding:.8rem 1.1rem;font-weight:800;text-decoration:none;color:var(--creme)}
+  .barra-mobile-pedido{flex:1;border:0;border-radius:999px;padding:.8rem 1rem;font-weight:800;
+    background:linear-gradient(135deg,var(--laranja),var(--vermelho));color:#fff}
+  .aviso{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+  .indicador-rolagem{display:none}
+}
+@media(min-width:720px){
+  .cupom-dia{grid-template-columns:1.5fr 1fr}
+  .peca-de-novo{grid-template-columns:1.5fr 1fr}
+  .grade-prova{grid-template-columns:repeat(3,1fr)}
+}

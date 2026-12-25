@@ -65,23 +65,48 @@
     <div class="numero"><strong id="num-pagamento">0</strong><span>formas de pagamento</span></div>
   </section>
 
+  <section class="cupom-dia revelar" aria-labelledby="titulo-cupom">
+    <div>
+      <p class="cupom-selo">Cupom do dia • demonstrativo</p>
+      <h2 id="titulo-cupom">10% de desconto no pedido</h2>
+      <p>Use o código de hoje no carrinho e veja o desconto aplicado no total, linha a linha. É uma demonstração de como a promoção apareceria no site — não é uma promoção real e nenhum desconto de verdade é concedido.</p>
+    </div>
+    <div class="cupom-caixa">
+      <span class="cupom-codigo" id="cupom-codigo-dia">BRASA10</span>
+      <button type="button" class="botao botao-principal" id="usar-cupom-dia">Aplicar no meu pedido</button>
+      <small>Código demonstrativo, válido só nesta página de exemplo.</small>
+    </div>
+  </section>
+
+  <section class="peca-de-novo revelar" id="peca-de-novo" aria-labelledby="titulo-peca-de-novo" hidden>
+    <div>
+      <h2 id="titulo-peca-de-novo">Peça de novo</h2>
+      <p id="peca-de-novo-resumo">Você já fez um pedido demonstrativo por aqui.</p>
+      <p class="peca-de-novo-nota">Guardamos só os itens do último pedido neste navegador (neste aparelho), para você remontar o pedido em um toque. Nada é enviado para servidor.</p>
+    </div>
+    <div class="peca-de-novo-acoes">
+      <button type="button" class="botao botao-principal" id="recarregar-pedido">Recarregar meu último pedido</button>
+      <button type="button" class="botao botao-claro" id="limpar-ultimo-pedido">Apagar pedido salvo</button>
+    </div>
+  </section>
+
   <section class="destaques revelar" aria-labelledby="titulo-destaques">
     <h2 id="titulo-destaques">Queridinhos da casa</h2>
     <div class="grade-destaques">
       <article class="destaque">
-        <img src="imagens/hero-picanha.webp" alt="Picanha na brasa fatiada" loading="lazy">
+        <img src="imagens/hero-picanha.webp" alt="Picanha na brasa fatiada" loading="lazy" decoding="async">
         <div><h3>Picanha na Brasa</h3><p>Fatias suculentas com farofa da casa e vinagrete.</p><strong>R$ 89,90</strong></div>
       </article>
       <article class="destaque">
-        <img src="imagens/burger.webp" alt="Hambúrguer artesanal com queijo derretido e fritas" loading="lazy">
+        <img src="imagens/burger.webp" alt="Hambúrguer artesanal com queijo derretido e fritas" loading="lazy" decoding="async">
         <div><h3>Burger da Brasa</h3><p>Blend 180g, queijo derretido e maionese defumada.</p><strong>R$ 42,90</strong></div>
       </article>
       <article class="destaque">
-        <img src="imagens/risoto.webp" alt="Risoto cremoso com parmesão e ervas" loading="lazy">
+        <img src="imagens/risoto.webp" alt="Risoto cremoso com parmesão e ervas" loading="lazy" decoding="async">
         <div><h3>Risoto Cremoso</h3><p>Parmesão, ervas frescas e toque de limão.</p><strong>R$ 54,90</strong></div>
       </article>
       <article class="destaque">
-        <img src="imagens/sobremesa.webp" alt="Sobremesa de chocolate com morangos" loading="lazy">
+        <img src="imagens/sobremesa.webp" alt="Sobremesa de chocolate com morangos" loading="lazy" decoding="async">
         <div><h3>Chocolate &amp; Morango</h3><p>Sobremesa da casa para fechar com chave de ouro.</p><strong>R$ 24,90</strong></div>
       </article>
     </div>
@@ -107,7 +132,7 @@
   </section>
 
   <section class="sobre revelar" id="sobre" aria-labelledby="titulo-sobre">
-    <img src="imagens/risoto.webp" alt="Prato cremoso servido em tigela rústica" loading="lazy">
+    <img src="imagens/risoto.webp" alt="Prato cremoso servido em tigela rústica" loading="lazy" decoding="async">
     <div>
       <h2 id="titulo-sobre">Comida de verdade, feita na brasa</h2>
       <p>A Sabor &amp; Brasa é uma marca fictícia criada para demonstrar como um restaurante pode vender pelo celular: cardápio bonito, busca rápida, pedido montado em poucos toques e confirmação pelo WhatsApp.</p>
@@ -117,6 +142,17 @@
         <li>✅ Pedido organizado, sem erro de anotação</li>
         <li>✅ Cliente pede direto do celular</li>
       </ul>
+    </div>
+  </section>
+
+  <section class="prova-social revelar" id="prova-social" aria-labelledby="titulo-prova-social">
+    <p class="cupom-selo">Prova social • exemplo de layout</p>
+    <h2 id="titulo-prova-social">Onde entrariam as avaliações de clientes</h2>
+    <p>Esta é uma página demonstrativa, então aqui não há depoimento, nome nem nota inventados. Num projeto real, esta área mostraria somente avaliações verdadeiras, publicadas com permissão de quem avaliou:</p>
+    <div class="grade-prova">
+      <article class="prova-item"><span aria-hidden="true">⭐</span><h3>Nota média real</h3><p>A média e a quantidade de avaliações viriam da plataforma onde os clientes avaliaram de verdade.</p></article>
+      <article class="prova-item"><span aria-hidden="true">💬</span><h3>Comentários reais</h3><p>Textos de clientes reais, com nome apenas se a pessoa autorizar a publicação.</p></article>
+      <article class="prova-item"><span aria-hidden="true">📷</span><h3>Fotos de clientes</h3><p>Fotos enviadas por clientes, publicadas somente com autorização de uso.</p></article>
     </div>
   </section>
 
@@ -159,15 +195,39 @@
   <label class="campo">Observações (opcional)
     <textarea id="observacoes" rows="2" placeholder="Ex.: sem cebola, ponto da carne, endereço de entrega..."></textarea>
   </label>
+  <div class="campo">
+    <label for="horario-retirada">Horário de retirada</label>
+    <select id="horario-retirada" required>
+      <option value="">Selecione um horário</option>
+    </select>
+    <small class="campo-nota" id="horario-retirada-nota">Horários demonstrativos, dentro do funcionamento da casa.</small>
+  </div>
+  <div class="campo">
+    <label for="cupom">Cupom do dia (demonstrativo)</label>
+    <span class="cupom-linha">
+      <input type="text" id="cupom" placeholder="Ex.: código exibido na página" autocomplete="off" autocapitalize="characters">
+      <button type="button" id="aplicar-cupom">Aplicar</button>
+    </span>
+    <small class="campo-nota" id="cupom-mensagem" aria-live="polite">Demonstração: o desconto aparece no resumo abaixo, sem promoção real.</small>
+  </div>
+  <div class="resumo-valores" aria-label="Resumo dos valores">
+    <div><span>Subtotal</span><strong id="subtotal">R$ 0,00</strong></div>
+    <div id="linha-desconto" hidden><span id="rotulo-desconto">Desconto do cupom</span><strong id="desconto">− R$ 0,00</strong></div>
+  </div>
   <div class="carrinho-total"><span>Total</span><strong id="total">R$ 0,00</strong></div>
   <button class="botao botao-pagamento" id="ir-pagamento" disabled>Ir para o pagamento</button>
   <button class="botao botao-whatsapp" id="enviar-whatsapp" disabled>Enviar pedido pelo WhatsApp</button>
   <p class="carrinho-nota">Botão demonstrativo: num projeto real, ele abre o WhatsApp do restaurante com o pedido montado.</p>
 </aside>
 
-<div class="aviso" id="aviso" role="status" aria-live="polite" hidden></div>
+<div class="barra-mobile" aria-label="Acesso rápido ao pedido">
+  <a class="barra-mobile-cardapio" href="#cardapio">Cardápio</a>
+  <button type="button" class="barra-mobile-pedido" id="abrir-carrinho-mobile" aria-haspopup="dialog" aria-controls="carrinho">
+    <span id="barra-mobile-texto">🧺 Ver pedido</span>
+  </button>
+</div>
 
-<script src="script.js"></script>
+<div class="aviso" id="aviso" role="status" aria-live="polite" hidden></div>
 
 <!-- Etapa de pagamento demonstrativa: nenhum pagamento real é processado nesta página. -->
 <dialog class="pgto-modal" id="pgto-modal" aria-labelledby="pgto-titulo">
@@ -233,6 +293,8 @@
       <dl class="pgto-resumo">
         <div><dt>Número do pedido</dt><dd id="pgto-numero-pedido">DEMO-000000</dd></div>
         <div><dt>Forma de pagamento</dt><dd id="pgto-forma-resumo">—</dd></div>
+        <div><dt>Retirada</dt><dd id="pgto-retirada-resumo">—</dd></div>
+        <div><dt>Cupom (demonstrativo)</dt><dd id="pgto-cupom-resumo">Nenhum</dd></div>
         <div><dt>Total</dt><dd id="pgto-total-resumo">—</dd></div>
       </dl>
       <button type="button" class="pgto-confirmar pgto-whats" id="pgto-enviar-whats">Enviar também pelo WhatsApp</button>
@@ -242,5 +304,6 @@
   </div>
 </dialog>
 
+<script src="script.js"></script>
 </body>
 </html>

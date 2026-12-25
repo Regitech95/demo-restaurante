@@ -13,6 +13,12 @@ Site demonstrativo de restaurante com cardápio digital, criado como peça de po
 - Filtro por categoria
 - Carrinho de pedido com quantidades, subtotal por item e total formatado em reais
 - Campo de nome e observações do pedido
+- Horário de retirada no carrinho: opções a cada 30 minutos dentro dos horários fictícios exibidos na página (segunda é folga, então oferece os horários de terça), com validação antes do pagamento e do envio; o horário escolhido entra na mensagem do WhatsApp e na tela de confirmação
+- Cupom do dia demonstrativo visível na página (código muda por dia da semana, ex.: `BRASA-TER10`, −10%): aplicado no carrinho com subtotal, desconto e total linha a linha — é demonstração de layout, não uma promoção real
+- "Peça de novo": o último pedido (só os itens) fica salvo no `localStorage` do navegador do cliente; um botão recarrega os itens no carrinho e outro apaga o pedido salvo
+- Barra fixa de pedido no celular (cardápio + ver pedido com quantidade e total), com respiro no fim da página para não cobrir conteúdo
+- Prova social honesta: bloco rotulado como exemplo de layout, sem depoimento, nome ou nota inventados — mostra onde entrariam avaliações reais, com permissão
+- Imagens fora do topo com carregamento preguiçoso (`loading="lazy"` + `decoding="async"`) e `preconnect` para as fontes
 - Botão que monta a mensagem do pedido e abre o WhatsApp (número fictício nesta demonstração)
 - Etapa de pagamento demonstrativa no fechamento do pedido: Pix, cartão de crédito com parcelas ou pagar na entrega/retirada, com tela de confirmação
 - Seções sobre a casa, horários de funcionamento e perguntas frequentes

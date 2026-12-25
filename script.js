@@ -46,6 +46,22 @@ const avisoEl = document.getElementById("aviso");
 let categoriaAtiva = "Todos";
 const pedido = new Map(); // id -> quantidade
 
+/* Cupom do dia (demonstrativo): 10% de desconto, código muda por dia da
+   semana e fica visível na página. Não é uma promoção real. */
+const CUPOM_DESCONTO = 0.10;
+const CUPOM_POR_DIA = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SAB"];
+const codigoCupomDoDia = () => `BRASA-${CUPOM_POR_DIA[new Date().getDay()]}10`;
+let cupomAplicado = "";
+
+/* Horários fictícios exibidos na página, por dia da semana (0=domingo).
+   null = fechado. Valores em horas (23.5 = 23h30). */
+const HORARIOS_CASA = {
+  0: [11, 21], 1: null, 2: [11, 22], 3: [11, 22],
+  4: [11, 22], 5: [11, 23.5], 6: [11, 23.5]
+};
+const NOMES_DIA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+const CHAVE_ULTIMO_PEDIDO = "sabor-brasa-ultimo-pedido-demo";
+
 const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const normalizar = (texto) => texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const itemPorId = (id) => CARDAPIO.find((item) => item.id === id);
@@ -74,7 +90,7 @@ function renderizarCardapio() {
 
   grade.innerHTML = visiveis.map((item) => `
     <article class="prato">
-      <img src="${item.imagem}" alt="Foto ilustrativa de ${item.nome}" loading="lazy">
+      <img src="${item.imagem}" alt="Foto ilustrativa de ${item.nome}" loading="lazy" decoding="async">
       <div class="prato-corpo">
         <span class="prato-categoria">${item.categoria}</span>
         ${item.selo ? `<span class="selo-prato">${item.selo}</span>` : ""}
@@ -110,10 +126,16 @@ function alterarQuantidade(id, delta) {
   atualizarCarrinho();
 }
 
-function totalPedido() {
+function subtotalPedido() {
   let total = 0;
   pedido.forEach((quantidade, id) => { total += itemPorId(id).preco * quantidade; });
   return total;
+}
+function descontoPedido() {
+  return cupomAplicado ? subtotalPedido() * CUPOM_DESCONTO : 0;
+}
+function totalPedido() {
+  return Math.max(0, subtotalPedido() - descontoPedido());
 }
 
 function atualizarCarrinho() {
@@ -143,7 +165,18 @@ function atualizarCarrinho() {
     b.addEventListener("click", () => alterarQuantidade(b.dataset.diminuir, -1)));
 
   carrinhoVazioEl.hidden = pedido.size > 0;
+  document.getElementById("subtotal").textContent = moeda.format(subtotalPedido());
+  const desconto = descontoPedido();
+  document.getElementById("linha-desconto").hidden = desconto <= 0;
+  if (desconto > 0) {
+    document.getElementById("rotulo-desconto").textContent =
+      `Desconto do cupom ${cupomAplicado} (−10%, demonstrativo)`;
+    document.getElementById("desconto").textContent = `− ${moeda.format(desconto)}`;
+  }
   totalEl.textContent = moeda.format(totalPedido());
+  document.getElementById("barra-mobile-texto").textContent = totalItens > 0
+    ? `🧺 Ver pedido (${totalItens}) • ${moeda.format(totalPedido())}`
+    : "🧺 Ver pedido";
   enviarEl.disabled = pedido.size === 0;
   document.getElementById("ir-pagamento").disabled = pedido.size === 0;
 }
@@ -170,6 +203,7 @@ function fecharCarrinho() {
 }
 
 document.getElementById("abrir-carrinho").addEventListener("click", abrirCarrinho);
+document.getElementById("abrir-carrinho-mobile").addEventListener("click", abrirCarrinho);
 document.getElementById("fechar-carrinho").addEventListener("click", fecharCarrinho);
 fundoEl.addEventListener("click", fecharCarrinho);
 document.addEventListener("keydown", (evento) => {
@@ -178,6 +212,7 @@ document.addEventListener("keydown", (evento) => {
 buscaEl.addEventListener("input", renderizarCardapio);
 
 enviarEl.addEventListener("click", () => {
+  if (!validarHorarioRetirada()) return;
   const nome = document.getElementById("nome-cliente").value.trim();
   const observacoes = document.getElementById("observacoes").value.trim();
   const linhas = [...pedido.entries()].map(([id, quantidade]) => {
@@ -189,16 +224,146 @@ enviarEl.addEventListener("click", () => {
     "",
     ...linhas,
     "",
+    `Subtotal: ${moeda.format(subtotalPedido())}`,
+    descontoPedido() > 0
+      ? `Desconto do cupom ${cupomAplicado} (−10%, demonstrativo): − ${moeda.format(descontoPedido())}` : "",
     `Total: ${moeda.format(totalPedido())}`,
+    `Retirada: ${horarioRetiradaTexto()}`,
     window.formaPagamentoDemo ? `Pagamento: ${window.formaPagamentoDemo}` : "",
     nome ? `Nome: ${nome}` : "",
     observacoes ? `Observações: ${observacoes}` : ""
   ].filter(Boolean).join("\n");
 
   // Número fictício de demonstração: num projeto real, abre o WhatsApp do restaurante.
+  salvarUltimoPedido();
   window.open(`https://wa.me/${WHATSAPP_DEMONSTRATIVO}?text=${encodeURIComponent(mensagem)}`, "_blank", "noopener");
   mostrarAviso("Pedido montado! (demonstração — nenhum pedido real é enviado)");
 });
+
+/* ---------- Horário de retirada (demonstrativo) ----------
+   Opções geradas a partir dos horários fictícios exibidos na página.
+   Na segunda (folga), oferece os horários de terça. */
+function formatarHora(minutos) {
+  const h = Math.floor(minutos / 60), m = minutos % 60;
+  return `${h}h${String(m).padStart(2, "0")}`;
+}
+function diaRetirada() {
+  const hoje = new Date().getDay();
+  return HORARIOS_CASA[hoje] ? hoje : (hoje + 1) % 7; // segunda -> terça
+}
+function gerarHorariosRetirada() {
+  const select = document.getElementById("horario-retirada");
+  const dia = diaRetirada();
+  const [abre, fecha] = HORARIOS_CASA[dia];
+  const ehHoje = dia === new Date().getDay();
+  const rotuloDia = ehHoje ? "hoje" : NOMES_DIA[dia];
+  const opcoes = ['<option value="">Selecione um horário</option>'];
+  if (ehHoje) opcoes.push('<option value="o-mais-rapido">O quanto antes (dentro do horário da casa)</option>');
+  for (let min = abre * 60; min <= fecha * 60 - 30; min += 30) {
+    const texto = ehHoje ? formatarHora(min) : `${NOMES_DIA[dia]} às ${formatarHora(min)}`;
+    opcoes.push(`<option value="${min}">${texto}</option>`);
+  }
+  select.innerHTML = opcoes.join("");
+  document.getElementById("horario-retirada-nota").textContent = ehHoje
+    ? `Horários demonstrativos de hoje (${NOMES_DIA[dia]}): ${formatarHora(abre * 60)} às ${formatarHora(fecha * 60)}, retirada a cada 30 minutos.`
+    : `Segunda é folga na casa (demonstrativo). Horários de retirada de ${rotuloDia}: ${formatarHora(abre * 60)} às ${formatarHora(fecha * 60)}.`;
+}
+function horarioRetiradaTexto() {
+  const select = document.getElementById("horario-retirada");
+  const opcao = select.options[select.selectedIndex];
+  return opcao && select.value ? opcao.textContent.trim() : "não informado";
+}
+function validarHorarioRetirada() {
+  const select = document.getElementById("horario-retirada");
+  const dia = diaRetirada();
+  const [abre, fecha] = HORARIOS_CASA[dia];
+  const valor = select.value;
+  const dentroDoHorario = valor === "o-mais-rapido"
+    || (valor !== "" && Number(valor) >= abre * 60 && Number(valor) <= fecha * 60);
+  if (!dentroDoHorario) {
+    mostrarAviso(`Escolha um horário de retirada dentro do funcionamento (${formatarHora(abre * 60)} às ${formatarHora(fecha * 60)}, demonstrativo).`);
+    if (carrinhoEl.hidden) abrirCarrinho();
+    select.focus();
+    return false;
+  }
+  return true;
+}
+
+/* ---------- Cupom do dia (demonstrativo) ---------- */
+function aplicarCupom(codigo) {
+  const digitado = (codigo || "").trim().toUpperCase();
+  const mensagem = document.getElementById("cupom-mensagem");
+  if (digitado && digitado === codigoCupomDoDia()) {
+    cupomAplicado = digitado;
+    mensagem.textContent = `Cupom ${digitado} aplicado: −10% no resumo abaixo (demonstração, sem promoção real).`;
+    mostrarAviso(`Cupom ${digitado} aplicado (−10%, demonstrativo) 🎟️`);
+  } else {
+    cupomAplicado = "";
+    mensagem.textContent = `Código não reconhecido. O cupom demonstrativo de hoje é ${codigoCupomDoDia()} (−10%).`;
+    if (digitado) mostrarAviso("Cupom não reconhecido — confira o código do dia na página.");
+  }
+  atualizarCarrinho();
+  return Boolean(cupomAplicado);
+}
+document.getElementById("aplicar-cupom").addEventListener("click", () =>
+  aplicarCupom(document.getElementById("cupom").value));
+document.getElementById("cupom").addEventListener("keydown", (evento) => {
+  if (evento.key === "Enter") { evento.preventDefault(); aplicarCupom(evento.target.value); }
+});
+document.getElementById("usar-cupom-dia").addEventListener("click", () => {
+  document.getElementById("cupom").value = codigoCupomDoDia();
+  aplicarCupom(codigoCupomDoDia());
+});
+
+/* ---------- Peça de novo: último pedido salvo neste navegador ---------- */
+function salvarUltimoPedido() {
+  if (pedido.size === 0) return;
+  try {
+    localStorage.setItem(CHAVE_ULTIMO_PEDIDO, JSON.stringify({
+      itens: [...pedido.entries()].map(([id, quantidade]) => ({ id, quantidade })),
+      salvoEm: Date.now()
+    }));
+  } catch { /* navegador sem armazenamento disponível: segue sem salvar */ }
+  atualizarPecaDeNovo();
+}
+function lerUltimoPedido() {
+  try {
+    const dados = JSON.parse(localStorage.getItem(CHAVE_ULTIMO_PEDIDO) || "null");
+    if (!dados || !Array.isArray(dados.itens)) return null;
+    const itens = dados.itens.filter((i) => itemPorId(i.id) && Number(i.quantidade) > 0);
+    return itens.length ? { itens, salvoEm: dados.salvoEm } : null;
+  } catch { return null; }
+}
+function atualizarPecaDeNovo() {
+  const bloco = document.getElementById("peca-de-novo");
+  const ultimo = lerUltimoPedido();
+  bloco.hidden = !ultimo;
+  if (!ultimo) return;
+  const resumo = ultimo.itens
+    .map((i) => `${i.quantidade}x ${itemPorId(i.id).nome}`).join(", ");
+  const quando = ultimo.salvoEm
+    ? ` (salvo em ${new Date(ultimo.salvoEm).toLocaleDateString("pt-BR")})` : "";
+  document.getElementById("peca-de-novo-resumo").textContent =
+    `Seu último pedido demonstrativo${quando}: ${resumo}.`;
+}
+document.getElementById("recarregar-pedido").addEventListener("click", () => {
+  const ultimo = lerUltimoPedido();
+  if (!ultimo) { atualizarPecaDeNovo(); return; }
+  pedido.clear();
+  ultimo.itens.forEach((i) => pedido.set(i.id, Number(i.quantidade)));
+  atualizarCarrinho();
+  abrirCarrinho();
+  mostrarAviso("Último pedido recarregado no carrinho 🧺");
+});
+document.getElementById("limpar-ultimo-pedido").addEventListener("click", () => {
+  try { localStorage.removeItem(CHAVE_ULTIMO_PEDIDO); } catch { /* sem armazenamento */ }
+  atualizarPecaDeNovo();
+  mostrarAviso("Pedido salvo apagado deste navegador.");
+});
+
+document.getElementById("cupom-codigo-dia").textContent = codigoCupomDoDia();
+gerarHorariosRetirada();
+atualizarPecaDeNovo();
 
 // Animações suaves ao rolar, respeitando quem prefere menos movimento.
 const observador = new IntersectionObserver((entradas) => {
@@ -355,6 +520,10 @@ document.getElementById("pgto-confirmar").addEventListener("click", () => {
     "DEMO-" + Math.floor(100000 + Math.random() * 900000);
   document.getElementById("pgto-forma-resumo").textContent = rotulo;
   document.getElementById("pgto-total-resumo").textContent = pgtoMoeda(pagamentoDemo.total);
+  document.getElementById("pgto-retirada-resumo").textContent = horarioRetiradaTexto();
+  document.getElementById("pgto-cupom-resumo").textContent = descontoPedido() > 0
+    ? `${cupomAplicado} (−10% = − ${pgtoMoeda(descontoPedido())})` : "Nenhum";
+  salvarUltimoPedido();
   // Limpa os campos do cartão de teste assim que a simulação termina.
   ["pgto-cartao-numero", "pgto-cartao-nome", "pgto-cartao-validade", "pgto-cartao-cvv"]
     .forEach((id) => { document.getElementById(id).value = ""; });
@@ -374,9 +543,11 @@ document.getElementById("pgto-novo").addEventListener("click", () => {
     document.getElementById("pgto-modal").close()));
 
 document.getElementById("ir-pagamento").addEventListener("click", () => {
+  if (!validarHorarioRetirada()) return;
   abrirPagamentoDemo(totalPedido(),
     () => enviarEl.click(),
-    () => { pedido.clear(); window.formaPagamentoDemo = ""; atualizarCarrinho(); fecharCarrinho(); });
+    () => { pedido.clear(); cupomAplicado = ""; document.getElementById("cupom").value = "";
+      window.formaPagamentoDemo = ""; atualizarCarrinho(); fecharCarrinho(); });
 });
 
 /* ---------- Movimento cinematográfico ----------
