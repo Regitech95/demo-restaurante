@@ -1019,48 +1019,10 @@ function pgtoErro(mensagem, campoId) {
   if (campoId) document.getElementById(campoId).focus();
 }
 
-function pgtoValidarCartao() {
-  const numero = document.getElementById("pgto-cartao-numero").value.replace(/\D/g, "");
-  if (numero.length !== 16) { pgtoErro("Confira o número do cartão de teste: são 16 dígitos (ex.: 4242 4242 4242 4242).", "pgto-cartao-numero"); return false; }
-  // Conferência de formato (dígito verificador), só para a demonstração parecer real.
-  let soma = 0;
-  for (let i = 0; i < 16; i++) {
-    let d = Number(numero[15 - i]);
-    if (i % 2 === 1) { d *= 2; if (d > 9) d -= 9; }
-    soma += d;
-  }
-  if (soma % 10 !== 0) { pgtoErro("Esse número não passa na conferência de formato. Use o cartão de teste 4242 4242 4242 4242.", "pgto-cartao-numero"); return false; }
-  if (document.getElementById("pgto-cartao-nome").value.trim().length < 3) {
-    pgtoErro("Informe um nome de teste para o cartão.", "pgto-cartao-nome"); return false;
-  }
-  const validade = document.getElementById("pgto-cartao-validade").value;
-  const partes = validade.match(/^(0[1-9]|1[0-2])\/(\d{2})$/);
-  if (!partes) { pgtoErro("Validade no formato MM/AA, ex.: 12/30.", "pgto-cartao-validade"); return false; }
-  const agora = new Date();
-  const anoValidade = 2000 + Number(partes[2]);
-  if (anoValidade < agora.getFullYear() || (anoValidade === agora.getFullYear() && Number(partes[1]) < agora.getMonth() + 1)) {
-    pgtoErro("Essa validade já passou. Use uma data futura de teste, ex.: 12/30.", "pgto-cartao-validade"); return false;
-  }
-  if (!/^\d{3,4}$/.test(document.getElementById("pgto-cartao-cvv").value.trim())) {
-    pgtoErro("CVV com 3 ou 4 dígitos (ex.: 123).", "pgto-cartao-cvv"); return false;
-  }
-  return true;
-}
 
 document.querySelectorAll('input[name="pgto-forma"]').forEach((radio) =>
   radio.addEventListener("change", pgtoMostrarPainel));
 
-document.getElementById("pgto-cartao-numero").addEventListener("input", (e) => {
-  const digitos = e.target.value.replace(/\D/g, "").slice(0, 16);
-  e.target.value = digitos.replace(/(\d{4})(?=\d)/g, "$1 ");
-});
-document.getElementById("pgto-cartao-validade").addEventListener("input", (e) => {
-  const digitos = e.target.value.replace(/\D/g, "").slice(0, 4);
-  e.target.value = digitos.length > 2 ? digitos.slice(0, 2) + "/" + digitos.slice(2) : digitos;
-});
-document.getElementById("pgto-cartao-cvv").addEventListener("input", (e) => {
-  e.target.value = e.target.value.replace(/\D/g, "").slice(0, 4);
-});
 
 document.getElementById("pgto-copiar").addEventListener("click", async () => {
   const campo = document.getElementById("pgto-codigo-pix");
@@ -1070,10 +1032,10 @@ document.getElementById("pgto-copiar").addEventListener("click", async () => {
   setTimeout(() => { document.getElementById("pgto-copiar").textContent = "Copiar"; }, 2000);
 });
 
-const PGTO_ROTULOS = { pix: "Pix (demonstrativo)", cartao: "Cartão de crédito (demonstrativo)", local: "Pagar no local / na entrega" };
+const PGTO_ROTULOS = { pix: "Pix (demonstrativo)", cartao: "Cartão pelo link seguro da operadora (demonstrativo)", local: "Pagar no local / na entrega" };
 
 document.getElementById("pgto-confirmar").addEventListener("click", () => {
-  if (pagamentoDemo.forma === "cartao" && !pgtoValidarCartao()) return;
+  // Cartão: sem formulário próprio — num site real, o cliente segue para o link seguro da operadora.
   document.getElementById("pgto-erro").hidden = true;
   let rotulo = PGTO_ROTULOS[pagamentoDemo.forma];
   if (pagamentoDemo.forma === "cartao") {
@@ -1095,9 +1057,6 @@ document.getElementById("pgto-confirmar").addEventListener("click", () => {
   document.getElementById("pgto-cupom-resumo").textContent = descontoPedido() > 0
     ? `${cupomAplicado} (−10% = − ${pgtoMoeda(descontoPedido())})` : "Nenhum";
   salvarUltimoPedido();
-  // Limpa os campos do cartão de teste assim que a simulação termina.
-  ["pgto-cartao-numero", "pgto-cartao-nome", "pgto-cartao-validade", "pgto-cartao-cvv"]
-    .forEach((id) => { document.getElementById(id).value = ""; });
   document.getElementById("pgto-etapa").hidden = true;
   document.getElementById("pgto-confirmacao").hidden = false;
 });

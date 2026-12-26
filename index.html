@@ -16,6 +16,7 @@
 <meta name="theme-color" id="meta-tema" content="#17100c">
 <script>(function(){try{var t=localStorage.getItem("sabor-brasa-tema-demo");if(t!=="claro"&&t!=="escuro")t=window.matchMedia("(prefers-color-scheme: light)").matches?"claro":"escuro";document.documentElement.dataset.tema=t;document.getElementById("meta-tema").content=t==="claro"?"#fdf6ec":"#17100c";}catch(e){document.documentElement.dataset.tema="escuro";}})();</script>
 <link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="seguranca.css">
 <script>document.documentElement.classList.add("js-anim");setTimeout(function(){if(!document.querySelector(".titulo-cine"))document.documentElement.classList.remove("js-anim")},2500);</script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Restaurant","name":"Sabor & Brasa (projeto demonstrativo)","servesCuisine":"Brasileira","priceRange":"R$$","openingHours":"Tu-Su 11:00-23:00"}
@@ -311,9 +312,23 @@
   </section>
 </main>
 
-<footer class="rodape">
+
+  <section class="area-dono" id="area-dono" data-negocio="sabor-brasa" data-nome="Sabor & Brasa" aria-labelledby="area-dono-titulo">
+    <div class="area-dono-caixa">
+      <p class="area-dono-selo">🔒 Área do dono (demonstrativa)</p>
+      <h2 id="area-dono-titulo">Segurança do dono e do pagamento</h2>
+      <p class="seg-texto">Senha forte, verificação em duas etapas, sessão que expira por inatividade, registro de acessos e desconectar de todos os aparelhos — e pagamento sem guardar cartão: Pix do negócio ou link seguro da operadora.</p>
+      <div data-seguranca-corpo>
+        <p class="seg-texto">Carregando a área do dono…</p>
+        <noscript><p class="seg-texto">Ative o JavaScript para testar o login do dono nesta demonstração.</p></noscript>
+      </div>
+    </div>
+  </section>
+
+  <footer class="rodape">
   <p><strong>Sabor &amp; Brasa</strong> — projeto demonstrativo de portfólio.</p>
   <p>Marca, preços, horários e contato fictícios. Nenhum pedido real é recebido por esta página.</p>
+  <p><a href="#area-dono">Área do dono</a></p>
 </footer>
 
 <div class="fundo-carrinho" id="fundo-carrinho" hidden></div>
@@ -371,13 +386,13 @@
 
     <div id="pgto-etapa">
       <h2 id="pgto-titulo">Pagamento</h2>
-      <p class="pgto-aviso" role="note">⚠️ <strong>Demonstração:</strong> nenhum pagamento real é processado aqui. Não digite dados reais de cartão — use apenas os dados de teste indicados.</p>
+      <p class="pgto-aviso" role="note">⚠️ <strong>Demonstração:</strong> nenhum pagamento real é processado aqui. Nunca digite dados de cartão nesta página: num site real, o cartão é informado só na página segura da operadora de pagamento.</p>
       <p class="pgto-total-linha">Total a pagar <strong id="pgto-total">R$ 0,00</strong></p>
 
       <fieldset class="pgto-opcoes">
         <legend>Como você quer pagar?</legend>
         <label class="pgto-opcao"><input type="radio" name="pgto-forma" value="pix" checked> <span><strong>Pix</strong><small>Aprovação imediata (demonstrativo)</small></span></label>
-        <label class="pgto-opcao"><input type="radio" name="pgto-forma" value="cartao"> <span><strong>Cartão de crédito</strong><small>Parcele em até 6x (demonstrativo)</small></span></label>
+        <label class="pgto-opcao"><input type="radio" name="pgto-forma" value="cartao"> <span><strong>Cartão de crédito</strong><small>Link seguro da operadora, em até 6x (demonstrativo)</small></span></label>
         <label class="pgto-opcao"><input type="radio" name="pgto-forma" value="local"> <span><strong>Pagar na entrega ou retirada</strong><small>Você paga quando o pedido chegar ou ao retirar no balcão.</small></span></label>
       </fieldset>
 
@@ -393,22 +408,8 @@
       </div>
 
       <div class="pgto-painel" id="pgto-painel-cartao" hidden>
-        <p class="pgto-dica">Para testar, use o cartão fictício <strong>4242 4242 4242 4242</strong>, qualquer nome, validade futura e CVV de 3 dígitos. Os dados ficam só nesta tela: nada é enviado nem armazenado.</p>
-        <label class="pgto-campo">Número do cartão
-          <input type="text" id="pgto-cartao-numero" inputmode="numeric" autocomplete="off" placeholder="4242 4242 4242 4242" maxlength="19">
-        </label>
-        <label class="pgto-campo">Nome impresso no cartão
-          <input type="text" id="pgto-cartao-nome" autocomplete="off" placeholder="Nome de teste">
-        </label>
-        <div class="pgto-duplo">
-          <label class="pgto-campo">Validade (MM/AA)
-            <input type="text" id="pgto-cartao-validade" inputmode="numeric" autocomplete="off" placeholder="12/30" maxlength="5">
-          </label>
-          <label class="pgto-campo">CVV
-            <input type="text" id="pgto-cartao-cvv" inputmode="numeric" autocomplete="off" placeholder="123" maxlength="4">
-          </label>
-        </div>
-        <label class="pgto-campo">Parcelas
+        <p class="pgto-dica"><strong>🔒 Cartão só na página segura da operadora.</strong> Aqui você nunca digita número, validade ou CVV: esta página não pede nem guarda dados de cartão. Num site real, ao confirmar você é levado ao link de pagamento da operadora (ex.: PagBank ou InfinitePay), informa o cartão lá e o dinheiro cai na conta cadastrada na operadora. Nesta demonstração, nenhum pagamento real é processado.</p>
+        <label class="pgto-campo">Parcelas (simulação — condições e taxa da operadora aparecem antes de confirmar)
           <select id="pgto-parcelas"></select>
         </label>
       </div>
@@ -441,5 +442,6 @@
 </dialog>
 
 <script src="script.js"></script>
+<script src="seguranca.js"></script>
 </body>
 </html>

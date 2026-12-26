@@ -17,7 +17,7 @@
 // Ao publicar uma versão nova da página, aumente o número da versão
 // abaixo (v1 -> v2 -> ...): as cópias antigas são apagadas sozinhas
 // na ativação.
-const VERSAO_CACHE = "v1";
+const VERSAO_CACHE = "v2";
 const CACHE = `sabor-brasa-demo-${VERSAO_CACHE}`;
 const PREFIXO_CACHE = "sabor-brasa-demo-";
 const ESPERA_MAXIMA_REDE_MS = 3500;
@@ -27,6 +27,8 @@ const ESSENCIAIS = [
   "./index.html",
   "./estilo.css",
   "./script.js",
+  "./seguranca.css",
+  "./seguranca.js",
   "./imagens/hero-picanha.webp",
   "./imagens/burger.webp",
   "./imagens/risoto.webp",
